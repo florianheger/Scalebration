@@ -1,5 +1,8 @@
 package app.scalebration
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -23,9 +26,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.scalebration.recording.MicrophoneStatus
 import app.scalebration.recording.RecordedActivity
 import app.scalebration.recording.RecorderError
 import app.scalebration.recording.RecorderState
+import app.scalebration.recording.SpectrumAnalyzer
 
 @Composable
 fun RecorderScreen(
@@ -34,6 +39,11 @@ fun RecorderScreen(
     onStop: () -> Unit,
 ) {
     var selected by rememberSaveable { mutableStateOf(RecordedActivity.BREWING) }
+
+    // Asks only if needed. Without the permission, the vibration is still recorded.
+    val startWithPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { onStart(selected) }
 
     val view = LocalView.current
     DisposableEffect(view, state.isRecording) {
@@ -64,7 +74,9 @@ fun RecorderScreen(
             }
 
             Button(
-                onClick = { if (state.isRecording) onStop() else onStart(selected) },
+                onClick = {
+                    if (state.isRecording) onStop() else startWithPermission.launch(Manifest.permission.RECORD_AUDIO)
+                },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp),
             ) {
                 Text(
@@ -84,11 +96,26 @@ fun RecorderScreen(
                     }
                 }
             }
-            state.savedFile?.let { Text(stringResource(R.string.saved, it)) }
+            MicrophoneText(state)
+            state.savedFiles.forEach { Text(stringResource(R.string.saved, it)) }
             state.error?.let {
                 Text(stringResource(it.message), color = MaterialTheme.colorScheme.error)
             }
         }
+    }
+}
+
+@Composable
+private fun MicrophoneText(state: RecorderState) {
+    val level = state.audioLevelDb
+    when (state.microphone) {
+        MicrophoneStatus.NO_PERMISSION -> Text(stringResource(R.string.audio_no_permission))
+        MicrophoneStatus.FAILED ->
+            Text(stringResource(R.string.audio_failed), color = MaterialTheme.colorScheme.error)
+        MicrophoneStatus.RECORDING if level == SpectrumAnalyzer.SILENCE_DB ->
+            Text(stringResource(R.string.audio_silent), color = MaterialTheme.colorScheme.error)
+        MicrophoneStatus.RECORDING if level != null -> Text(stringResource(R.string.audio_level, level))
+        else -> Unit
     }
 }
 

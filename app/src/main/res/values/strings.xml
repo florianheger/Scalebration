@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Scalebration</string>
     <string name="title">Vibration aufzeichnen</string>
-    <string name="instructions">Handy auf die Maschine legen, Vorgang auswählen und Aufnahme starten. Die App muss dabei geöffnet bleiben.</string>
+    <string name="instructions">Handy auf die Maschine legen, Vorgang auswählen und Aufnahme starten. Die App muss dabei geöffnet bleiben. Vom Mikrofon werden nur Lautstärke und Frequenzen gespeichert, kein Ton.</string>
     <string name="activity_idle">Ruhe</string>
     <string name="activity_brewing">Brühen</string>
     <string name="activity_grinding">Mahlen</string>
@@ -14,6 +14,10 @@
     <string name="rate">Abtastrate: %1$.0f Hz</string>
     <string name="max_gap">Größte Lücke: %1$.1f ms</string>
     <string name="acceleration">x %1$.2f   y %2$.2f   z %3$.2f m/s²</string>
+    <string name="audio_level">Mikrofon: %1$.0f dB</string>
+    <string name="audio_silent">Mikrofon: kein Signal. Ist der Mikrofonzugriff in den Schnelleinstellungen aus?</string>
+    <string name="audio_no_permission">Ohne Mikrofon aufgenommen: Die Berechtigung fehlt.</string>
+    <string name="audio_failed">Das Mikrofon ist ausgefallen. Die Vibration wird trotzdem aufgezeichnet.</string>
     <string name="saved">Gespeichert: %1$s</string>
     <string name="error_no_sensor">Dieses Gerät hat keinen Beschleunigungssensor.</string>
     <string name="error_storage">Die Aufnahme konnte nicht vollständig gespeichert werden.</string>
