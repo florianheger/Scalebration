@@ -117,7 +117,7 @@ private fun ImageAndSymbol(draft: EntryDraft, onPickSymbol: () -> Unit, onImage:
     }
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
         EntryTile(draft.symbol, draft.image, 88.dp)
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FilledTonalButton({ picker.launch(arrayOf("image/*")) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.pick_image))
             }
