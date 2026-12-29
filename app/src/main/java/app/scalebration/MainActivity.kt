@@ -1,12 +1,13 @@
 package app.scalebration
 
+import android.graphics.Color
 import android.media.AudioManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.material3.MaterialTheme
 
 class MainActivity : ComponentActivity() {
 
@@ -14,10 +15,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // Dark icons in the system bars, because the app is always light.
+        val barStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
         volumeControlStream = AudioManager.STREAM_MUSIC // Volume keys set the alert volume.
         setContent {
-            MaterialTheme {
+            ScalebrationTheme {
                 AppScreen(viewModel)
             }
         }

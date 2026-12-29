@@ -23,7 +23,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class AppTab { TIMER, RECORDING }
+/** What the open screen needs the accelerometer for. */
+enum class SensorUse { NONE, TIMER, RECORDING }
 
 /**
  * Drives the scale, the espresso timer and the plain recording; the last two use the same recorder.
@@ -31,8 +32,8 @@ enum class AppTab { TIMER, RECORDING }
  */
 class RecorderViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val _tab = MutableStateFlow(AppTab.TIMER)
-    val tab: StateFlow<AppTab> = _tab.asStateFlow()
+    private val _sensorUse = MutableStateFlow(SensorUse.NONE)
+    val sensorUse: StateFlow<SensorUse> = _sensorUse.asStateFlow()
 
     private val _timer = MutableStateFlow(EspressoTimer())
     val timer: StateFlow<EspressoTimer> = _timer.asStateFlow()
@@ -59,12 +60,11 @@ class RecorderViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun selectTab(tab: AppTab) {
-        if (tab == _tab.value) return
-        endOfRecording?.cancel()
-        recorder.clear()
-        _tab.value = tab
-        listenForPump()
+    /** Called whenever another screen opens. Saves a running recording and starts with a new timer. */
+    fun useSensorFor(use: SensorUse) {
+        if (use == _sensorUse.value) return
+        _sensorUse.value = use
+        timerNew()
     }
 
     fun startRecording(activity: RecordedActivity) = recorder.start(activity)
@@ -108,11 +108,12 @@ class RecorderViewModel(application: Application) : AndroidViewModel(application
     }
 
     private fun listenForPump() {
-        if (isVisible && _tab.value == AppTab.TIMER && _timer.value.phase == TimerPhase.LISTENING) recorder.listen()
+        val isWaiting = _sensorUse.value == SensorUse.TIMER && _timer.value.phase == TimerPhase.LISTENING
+        if (isVisible && isWaiting) recorder.listen()
     }
 
     private fun onPumpEvent(event: PumpEvent) {
-        if (isVisible && _tab.value == AppTab.TIMER) updateTimer { it.onPumpEvent(event) }
+        if (isVisible && _sensorUse.value == SensorUse.TIMER) updateTimer { it.onPumpEvent(event) }
     }
 
     private fun updateTimer(change: (EspressoTimer) -> EspressoTimer) {

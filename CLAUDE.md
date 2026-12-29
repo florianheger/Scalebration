@@ -15,16 +15,21 @@ New machine: JDK 21, Android SDK with `platforms;android-37.0` and `build-tools;
 
 ## Current state
 
-`requirements.md` is up to date with all decisions, and its design link shows the screens. The code is still the prototype and differs from it:
+`requirements.md` is up to date with all decisions, and its design link shows the screens. Step 2 of section 10 (theme and navigation) is done. The code still differs from the requirements:
 
-- Two tabs, "Timer" and "Aufnahme", instead of the four lists and the brew flow. Nothing is stored in a database.
-- It listens for the pump whenever the timer tab is open, and waits for "Neue Brühung" after a shot. Later, only the brew screen listens.
+- The four lists are always empty and only "+ Brühung" works. Nothing is stored in a database.
+- "+ Brühung" opens the prototype's timer directly, without preparation or rating. After a shot it waits for "Neue Brühung" or for closing the screen.
+- The settings contain only the vibration recording.
 - After the stop, the weight just keeps updating; the settled weight is not detected.
 - The target alert comes at a fixed 34 g (`ShotAlerts.TARGET_GRAMS`), without target weight or offset.
 - The scale connects to the first device named `BOOKOO…`, without a way to disconnect.
 - Every shot is saved as a vibration CSV, without a switch.
 
-Room, Navigation Compose and Hilt are not set up yet. Update this section after each step.
+Room and Hilt are not set up yet. Update this section after each step.
+
+## Icons
+
+The icons in `res/drawable` come from Nodo Icons (cup, bean, hand grinder) and UIX Icons (espresso machine); the simple ones (arrows, plus, menu) are our own. Both sets are MIT-licensed, so their licence texts in `assets/licenses` must stay in the app.
 
 ## Decided by measurement
 

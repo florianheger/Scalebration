@@ -1,8 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Scalebration</string>
-    <string name="tab_timer">Timer</string>
-    <string name="tab_recording">Aufnahme</string>
+    <string name="back">Zurück</string>
+    <string name="close">Schließen</string>
+    <string name="brews">Bezüge</string>
+    <string name="coffees">Bohnen</string>
+    <string name="methods">Brühmethoden</string>
+    <string name="methods_short">Methoden</string>
+    <string name="grinders">Mühlen</string>
+    <string name="add_brew">Brühung</string>
+    <string name="add_coffee">Bohne</string>
+    <string name="add_method">Methode</string>
+    <string name="add_grinder">Mühle</string>
+    <string name="no_brews">Noch keine Bezüge</string>
+    <string name="no_coffees">Noch keine Bohnen</string>
+    <string name="no_methods">Noch keine Brühmethoden</string>
+    <string name="no_grinders">Noch keine Mühlen</string>
+    <string name="settings">Einstellungen</string>
+    <string name="settings_vibration">Vibration</string>
+    <string name="settings_record">Ohne Bezug aufzeichnen</string>
+    <string name="leave_title">Brühung verlassen?</string>
+    <string name="leave_text">Der Timer läuft noch. Zeit und Gewicht gehen verloren.</string>
+    <string name="leave_confirm">Verlassen</string>
+    <string name="leave_cancel">Weiter brühen</string>
     <string name="label_time">Zeit (s)</string>
     <string name="label_weight">Gewicht (g)</string>
     <string name="one_decimal">%1$.1f</string>

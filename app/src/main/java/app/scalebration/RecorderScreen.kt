@@ -42,7 +42,6 @@ fun RecorderScreen(
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(stringResource(R.string.title), style = MaterialTheme.typography.headlineMedium)
         Text(stringResource(R.string.instructions))
 
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
