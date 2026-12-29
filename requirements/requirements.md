@@ -30,7 +30,7 @@ The user can add any number of each:
 
 - A brewing method is a machine or a device, e.g. a portafilter machine, an AeroPress or a Phin.
 - Its type determines how brew mode behaves: `ESPRESSO`, `POUR_OVER` or `OTHER` (shown as "Andere", e.g. Phin or moka pot).
-- Entries already used in a brew are archived, not deleted, so old brews stay complete.
+- Entries already used in a brew are archived, not deleted, so old brews stay complete. Unused entries can be deleted.
 
 **Image or symbol:** Every coffee, brewing method and grinder has either an image or a symbol. An image is picked with the Android file picker and copied into the app, so it stays available if the original is deleted. Symbols come from a fixed selection in the app. A new entry starts with the default symbol of its kind.
 
@@ -194,7 +194,7 @@ Each step leaves a working app:
 
 1. Decisions written down (done)
 2. Theme and navigation; the existing timer and vibration recording stay usable (done)
-3. Database; coffees, methods and grinders with lists, forms, details, archive and symbols
+3. Database; coffees, methods and grinders with lists, forms, details, archive and symbols (done)
 4. Preparation and the espresso brew screen, including settled weight, brewing without a scale, and saving
 5. Live diagram and saved curves
 6. Rating, brew list and details, "Wiederholen", statistics

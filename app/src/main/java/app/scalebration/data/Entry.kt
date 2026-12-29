@@ -1,0 +1,70 @@
+package app.scalebration.data
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+import java.time.LocalDate
+
+/** What the user sets up once and then selects for each brew. */
+enum class EntryKind { COFFEE, METHOD, GRINDER }
+
+sealed interface Entry {
+    /** 0 until it has been saved. */
+    val id: Long
+    val name: String
+    val symbol: Symbol
+    val note: String
+    val isArchived: Boolean
+}
+
+/** One bag of coffee. */
+@Entity(tableName = "coffees")
+data class Coffee(
+    @PrimaryKey(autoGenerate = true) override val id: Long = 0,
+    override val name: String,
+    val roastery: String = "",
+    val roastDate: LocalDate? = null,
+    val roastType: String = "",
+    val bagGrams: Double? = null,
+    override val symbol: Symbol = Symbol.BEAN,
+    override val note: String = "",
+    override val isArchived: Boolean = false,
+    /** The bag this one was copied from; it may have been deleted since. */
+    val previousBagId: Long? = null,
+) : Entry
+
+/** Determines how a brew with the method works. Saved by name, so don't rename. */
+enum class MethodType { ESPRESSO, POUR_OVER, OTHER }
+
+/** A machine or a device to brew with. */
+@Entity(tableName = "methods")
+data class Method(
+    @PrimaryKey(autoGenerate = true) override val id: Long = 0,
+    override val name: String,
+    val type: MethodType = MethodType.ESPRESSO,
+    val defaultCelsius: Double? = null,
+    override val symbol: Symbol = Symbol.ESPRESSO_MACHINE,
+    override val note: String = "",
+    override val isArchived: Boolean = false,
+) : Entry
+
+@Entity(tableName = "grinders")
+data class Grinder(
+    @PrimaryKey(autoGenerate = true) override val id: Long = 0,
+    override val name: String,
+    override val symbol: Symbol = Symbol.HAND_GRINDER,
+    override val note: String = "",
+    override val isArchived: Boolean = false,
+) : Entry
+
+val Entry.kind: EntryKind
+    get() = when (this) {
+        is Coffee -> EntryKind.COFFEE
+        is Method -> EntryKind.METHOD
+        is Grinder -> EntryKind.GRINDER
+    }
+
+fun Entry.withArchived(isArchived: Boolean): Entry = when (this) {
+    is Coffee -> copy(isArchived = isArchived)
+    is Method -> copy(isArchived = isArchived)
+    is Grinder -> copy(isArchived = isArchived)
+}

@@ -1,18 +1,10 @@
 package app.scalebration
 
 import androidx.activity.compose.BackHandler
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -22,7 +14,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -31,6 +22,14 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import app.scalebration.data.EntryKind
+import app.scalebration.entries.EntriesViewModel
+import app.scalebration.entries.EntryList
+import app.scalebration.entries.addEntry
+import app.scalebration.entries.emptyText
+import app.scalebration.entries.entryScreens
+import app.scalebration.entries.openArchive
+import app.scalebration.entries.openEntry
 import app.scalebration.timer.TimerPhase
 
 /** Routes of the screens outside the bottom menu. The lists use the names of [ListTab]. */
@@ -41,7 +40,7 @@ private object Route {
 }
 
 @Composable
-fun AppScreen(viewModel: RecorderViewModel) {
+fun AppScreen(viewModel: RecorderViewModel, entriesViewModel: EntriesViewModel) {
     val navController = rememberNavController()
     val route = navController.currentBackStackEntryAsState().value?.destination?.route
     LaunchedEffect(route) {
@@ -57,13 +56,22 @@ fun AppScreen(viewModel: RecorderViewModel) {
                     tab = tab,
                     onSelectTab = navController::openTab,
                     onSettings = { navController.open(Route.SETTINGS) },
-                    onAdd = if (tab == ListTab.BREWS) ({ navController.open(Route.BREW) }) else null,
-                )
+                    onAdd = {
+                        if (tab.kind == null) navController.open(Route.BREW) else navController.addEntry(tab.kind)
+                    },
+                ) {
+                    if (tab.kind == null) {
+                        EntryList(emptyList(), stringResource(R.string.no_brews), onOpen = {})
+                    } else {
+                        ActiveEntries(tab.kind, entriesViewModel, navController)
+                    }
+                }
             }
         }
+        entryScreens(navController, entriesViewModel)
         composable(Route.BREW) { BrewScreen(viewModel, onClose = { navController.closeScreen(Route.BREW) }) }
         composable(Route.SETTINGS) {
-            SubScreen(R.string.settings, onBack = { navController.closeScreen(Route.SETTINGS) }) { insets ->
+            SubScreen(stringResource(R.string.settings), onBack = { navController.closeScreen(Route.SETTINGS) }) { insets ->
                 SettingsScreen(
                     onRecordVibration = { navController.open(Route.RECORDING) },
                     modifier = Modifier.padding(insets),
@@ -76,13 +84,26 @@ fun AppScreen(viewModel: RecorderViewModel) {
     }
 }
 
+@Composable
+private fun ActiveEntries(kind: EntryKind, viewModel: EntriesViewModel, navController: NavHostController) {
+    val entries by viewModel.entries.collectAsStateWithLifecycle()
+    val (archived, active) = (entries ?: return).getValue(kind).partition { it.isArchived }
+    EntryList(
+        entries = active,
+        emptyText = stringResource(kind.emptyText),
+        onOpen = { navController.openEntry(kind, it.id) },
+        archivedCount = archived.size,
+        onOpenArchive = { navController.openArchive(kind) },
+    )
+}
+
 private fun sensorUse(route: String): SensorUse = when (route) {
     Route.BREW -> SensorUse.TIMER
     Route.RECORDING -> SensorUse.RECORDING
     else -> SensorUse.NONE
 }
 
-private fun NavHostController.open(route: String) = navigate(route) { launchSingleTop = true }
+fun NavHostController.open(route: String) = navigate(route) { launchSingleTop = true }
 
 private fun NavHostController.openTab(tab: ListTab) = navigate(tab.name) {
     popUpTo(graph.findStartDestination().id) { saveState = true }
@@ -90,10 +111,9 @@ private fun NavHostController.openTab(tab: ListTab) = navigate(tab.name) {
     restoreState = true
 }
 
-/** Does nothing if [route] is already closing, so that a double tap doesn't close two screens. */
-private fun NavHostController.closeScreen(route: String) {
-    if (currentDestination?.route == route) popBackStack()
-}
+/** Returns false if [route] is already closing, so that a double tap doesn't close two screens. */
+fun NavHostController.closeScreen(route: String): Boolean =
+    currentDestination?.route == route && popBackStack()
 
 /** The sensor only works while the screen is on, so it must also stay on while waiting for the pump. */
 @Composable
@@ -134,7 +154,7 @@ private fun BrewScreen(viewModel: RecorderViewModel, onClose: () -> Unit) {
     }
 
     SubScreen(
-        title = R.string.timer_new,
+        title = stringResource(R.string.timer_new),
         onBack = { if (isRunning) asksToLeave = true else onClose() },
         icon = R.drawable.ic_close,
         iconLabel = R.string.close,
@@ -170,7 +190,7 @@ private fun RecordingScreen(viewModel: RecorderViewModel, onBack: () -> Unit) {
     val recorder by viewModel.state.collectAsStateWithLifecycle()
     val scale by viewModel.scale.state.collectAsStateWithLifecycle()
     SubScreen(
-        title = R.string.title,
+        title = stringResource(R.string.title),
         onBack = onBack,
         bottomBar = { ScaleBar(scale, showWeight = true, viewModel.scale::start, viewModel.scale::tare) },
     ) { insets ->
@@ -181,32 +201,4 @@ private fun RecordingScreen(viewModel: RecorderViewModel, onBack: () -> Unit) {
             modifier = Modifier.padding(insets),
         )
     }
-}
-
-/** A screen outside the four lists: no bottom menu, but a way back. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SubScreen(
-    @StringRes title: Int,
-    onBack: () -> Unit,
-    @DrawableRes icon: Int = R.drawable.ic_back,
-    @StringRes iconLabel: Int = R.string.back,
-    bottomBar: @Composable () -> Unit = {},
-    content: @Composable (PaddingValues) -> Unit,
-) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(title)) },
-                navigationIcon = { BarIcon(icon, iconLabel, onBack) },
-            )
-        },
-        bottomBar = bottomBar,
-        content = content,
-    )
-}
-
-@Composable
-fun BarIcon(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> Unit) {
-    IconButton(onClick) { Icon(painterResource(icon), stringResource(label)) }
 }

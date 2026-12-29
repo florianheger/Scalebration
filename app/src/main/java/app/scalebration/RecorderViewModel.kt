@@ -15,6 +15,8 @@ import app.scalebration.timer.EspressoTimer
 import app.scalebration.timer.ShotAlert
 import app.scalebration.timer.ShotAlerts
 import app.scalebration.timer.TimerPhase
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,7 +32,8 @@ enum class SensorUse { NONE, TIMER, RECORDING }
  * Drives the scale, the espresso timer and the plain recording; the last two use the same recorder.
  * Everything here runs on the main thread.
  */
-class RecorderViewModel(application: Application) : AndroidViewModel(application) {
+@HiltViewModel
+class RecorderViewModel @Inject constructor(application: Application) : AndroidViewModel(application) {
 
     private val _sensorUse = MutableStateFlow(SensorUse.NONE)
     val sensorUse: StateFlow<SensorUse> = _sensorUse.asStateFlow()

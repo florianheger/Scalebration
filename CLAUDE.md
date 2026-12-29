@@ -15,9 +15,12 @@ New machine: JDK 21, Android SDK with `platforms;android-37.0` and `build-tools;
 
 ## Current state
 
-`requirements.md` is up to date with all decisions, and its design link shows the screens. Step 2 of section 10 (theme and navigation) is done. The code still differs from the requirements:
+`requirements.md` is up to date with all decisions, and its design link shows the screens. Steps 2 and 3 of section 10 (navigation; coffees, methods and grinders) are done. The code still differs from the requirements:
 
-- The four lists are always empty and only "+ Brühung" works. Nothing is stored in a database.
+- Brews are not stored, so their list is always empty, and coffees, methods and grinders show no statistics, stock or latest brews.
+- Coffees, methods and grinders can always be deleted. As soon as brews are stored, only unused ones may be.
+- `Coffee.previousBagId` is saved but not used yet. It is meant for carrying values over to a new bag.
+- Entries have a symbol, but no image yet.
 - "+ Brühung" opens the prototype's timer directly, without preparation or rating. After a shot it waits for "Neue Brühung" or for closing the screen.
 - The settings contain only the vibration recording.
 - After the stop, the weight just keeps updating; the settled weight is not detected.
@@ -25,11 +28,15 @@ New machine: JDK 21, Android SDK with `platforms;android-37.0` and `build-tools;
 - The scale connects to the first device named `BOOKOO…`, without a way to disconnect.
 - Every shot is saved as a vibration CSV, without a switch.
 
-Room and Hilt are not set up yet. Update this section after each step.
+Update this section after each step.
+
+## Database
+
+Room, `data/AppDatabase.kt`. The user has real data on the phone, so every change of the tables needs a new version and a migration; never use a destructive fallback. `app/schemas` holds one file per version and belongs in git.
 
 ## Icons
 
-The icons in `res/drawable` come from Nodo Icons (cup, bean, hand grinder) and UIX Icons (espresso machine); the simple ones (arrows, plus, menu) are our own. Both sets are MIT-licensed, so their licence texts in `assets/licenses` must stay in the app.
+The icons in `res/drawable` come from Nodo Icons (cup, bean, hand grinder, moka pot, French press, kettle) and UIX Icons (espresso machine, coffee maker); all others are our own. Both sets are MIT-licensed, so their licence texts in `assets/licenses` must stay in the app.
 
 ## Decided by measurement
 

@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -21,11 +22,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.scalebration.data.EntryKind
 
 /** The lists in the bottom menu, in their order there. */
 enum class ListTab(
@@ -33,30 +34,37 @@ enum class ListTab(
     @param:StringRes val menuLabel: Int,
     @param:DrawableRes val icon: Int,
     @param:StringRes val addLabel: Int,
-    @param:StringRes val emptyText: Int,
+    /** Null for the brews. */
+    val kind: EntryKind?,
 ) {
-    BREWS(R.string.brews, R.string.brews, R.drawable.ic_cup, R.string.add_brew, R.string.no_brews),
-    COFFEES(R.string.coffees, R.string.coffees, R.drawable.ic_bean, R.string.add_coffee, R.string.no_coffees),
+    BREWS(R.string.brews, R.string.brews, R.drawable.ic_cup, R.string.add_brew, null),
+    COFFEES(R.string.coffees, R.string.coffees, R.drawable.ic_bean, R.string.add_coffee, EntryKind.COFFEE),
     METHODS(
         R.string.methods,
         R.string.methods_short,
         R.drawable.ic_espresso_machine,
         R.string.add_method,
-        R.string.no_methods,
+        EntryKind.METHOD,
     ),
     GRINDERS(
         R.string.grinders,
         R.string.grinders,
         R.drawable.ic_hand_grinder,
         R.string.add_grinder,
-        R.string.no_grinders,
+        EntryKind.GRINDER,
     ),
 }
 
-/** One of the four lists. The add button is disabled while [onAdd] is null. */
+/** The frame around one of the four lists. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ListScreen(tab: ListTab, onSelectTab: (ListTab) -> Unit, onSettings: () -> Unit, onAdd: (() -> Unit)?) {
+fun ListScreen(
+    tab: ListTab,
+    onSelectTab: (ListTab) -> Unit,
+    onSettings: () -> Unit,
+    onAdd: () -> Unit,
+    list: @Composable () -> Unit,
+) {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -64,8 +72,7 @@ fun ListScreen(tab: ListTab, onSelectTab: (ListTab) -> Unit, onSettings: () -> U
                 navigationIcon = { BarIcon(R.drawable.ic_menu, R.string.settings, onSettings) },
                 actions = {
                     Button(
-                        onClick = { onAdd?.invoke() },
-                        enabled = onAdd != null,
+                        onClick = onAdd,
                         modifier = Modifier.padding(end = 12.dp),
                         contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
                     ) {
@@ -78,13 +85,12 @@ fun ListScreen(tab: ListTab, onSelectTab: (ListTab) -> Unit, onSettings: () -> U
         },
         bottomBar = { BottomMenu(tab, onSelectTab) },
     ) { insets ->
-        Box(
+        Column(
             Modifier.padding(insets).fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerLowest),
-            contentAlignment = Alignment.Center,
         ) {
-            HorizontalDivider(Modifier.align(Alignment.TopCenter))
-            Text(stringResource(tab.emptyText), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            HorizontalDivider(Modifier.align(Alignment.BottomCenter))
+            HorizontalDivider()
+            Box(Modifier.weight(1f)) { list() }
+            HorizontalDivider()
         }
     }
 }
