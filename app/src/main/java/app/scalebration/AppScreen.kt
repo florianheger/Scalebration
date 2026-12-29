@@ -1,5 +1,6 @@
 package app.scalebration
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -64,13 +65,13 @@ fun AppScreen(viewModel: BrewViewModel, entriesViewModel: EntriesViewModel, brew
                     onAdd = {
                         if (tab.kind == null) navController.openNewBrew() else navController.addEntry(tab.kind)
                     },
-                ) {
+                ) { padding ->
                     if (tab.kind == null) {
                         WithData(entriesViewModel, brewsViewModel) { entries, brews ->
-                            BrewList(brews, entries, onOpen = { navController.openBrew(it.id) })
+                            BrewList(brews, entries, onOpen = { navController.openBrew(it.id) }, contentPadding = padding)
                         }
                     } else {
-                        ActiveEntries(tab.kind, entriesViewModel, brewsViewModel, navController)
+                        ActiveEntries(tab.kind, entriesViewModel, brewsViewModel, navController, padding)
                     }
                 }
             }
@@ -105,6 +106,7 @@ private fun ActiveEntries(
     viewModel: EntriesViewModel,
     brewsViewModel: BrewsViewModel,
     navController: NavHostController,
+    contentPadding: PaddingValues,
 ) = WithData(viewModel, brewsViewModel) { entries, brews ->
     val (archived, active) = entries.of(kind).partition { it.isArchived }
     EntryList(
@@ -112,6 +114,7 @@ private fun ActiveEntries(
         usage = { Usage.of(it, brews, entries) },
         emptyText = stringResource(kind.emptyText),
         onOpen = { navController.openEntry(kind, it.id) },
+        contentPadding = contentPadding,
         archivedCount = archived.size,
         onOpenArchive = { navController.openArchive(kind) },
     )

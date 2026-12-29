@@ -31,6 +31,8 @@ class MainActivity : ComponentActivity() {
         // Dark icons in the system bars, because the app is always light.
         val barStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
+        // Lists scroll behind Android's three buttons; without them, this changes nothing.
+        window.isNavigationBarContrastEnforced = true
         volumeControlStream = AudioManager.STREAM_MUSIC // Volume keys set the alert volume.
         setContent {
             ScalebrationTheme {

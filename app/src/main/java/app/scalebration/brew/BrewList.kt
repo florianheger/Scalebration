@@ -3,6 +3,7 @@ package app.scalebration.brew
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,8 +24,14 @@ import app.scalebration.entries.CoffeeName
 import app.scalebration.entries.Entries
 
 @Composable
-fun BrewList(brews: List<Brew>, entries: Entries, onOpen: (Brew) -> Unit, modifier: Modifier = Modifier) {
-    LazyColumn(modifier.fillMaxSize()) {
+fun BrewList(
+    brews: List<Brew>,
+    entries: Entries,
+    onOpen: (Brew) -> Unit,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
+) {
+    LazyColumn(modifier.fillMaxSize(), contentPadding = contentPadding) {
         if (brews.isEmpty()) {
             item {
                 Text(
