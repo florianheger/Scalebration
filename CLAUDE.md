@@ -1,6 +1,6 @@
 # Scalebration
 
-Native Android app for espresso brewing: a timer that starts and stops by itself from pump vibration, plus a Bluetooth scale. Full scope: `requirements/requirements.md`. The current code is a **prototype**, so keep it simple and don't build ahead of what is asked.
+Native Android app for espresso brewing: a timer that starts and stops by itself from pump vibration, plus a Bluetooth scale. Full scope: `requirements/requirements.md`. The app is being built step by step from a prototype, in the order of section 10 there. Keep it simple and build only the step that is asked for.
 
 Code, comments and commits are in English; the UI (`res/values/strings.xml`) is in German.
 
@@ -13,17 +13,25 @@ Code, comments and commits are in English; the UI (`res/values/strings.xml`) is 
 
 New machine: JDK 21, Android SDK with `platforms;android-37.0` and `build-tools;37.0.0`, and a `local.properties` containing `sdk.dir=/path/to/Android/Sdk` (not in git). Compose BOM releases after 2026.09.00 need platform 37.1 or later.
 
-## Where the prototype differs from the requirements
+## Current state
 
-These were decided by the user or follow from measurements; `requirements.md` is not updated yet.
+`requirements.md` is up to date with all decisions, and its design link shows the screens. The code is still the prototype and differs from it:
 
-- No "Ready" button: the app listens for the pump as soon as it is open. After a shot it waits for "Neue Brühung", so that rinsing doesn't overwrite the result.
-- The accelerometer runs at its maximum rate (about 400 Hz on the test phone), not 200 Hz. At 200 Hz a 150 Hz grinder looks exactly like the 50 Hz pump.
-- No microphone. It was tried and removed: vibration alone is clear enough, and the grinder is louder than the pump.
-- The scale connects to the first device named `BOOKOO…`. The final app gets a device picker, so don't refine this.
-- Two sounds per shot: when the weight (g) overtakes the time (s), and at 34 g (fixed for now).
+- Two tabs, "Timer" and "Aufnahme", instead of the four lists and the brew flow. Nothing is stored in a database.
+- It listens for the pump whenever the timer tab is open, and waits for "Neue Brühung" after a shot. Later, only the brew screen listens.
+- After the stop, the weight just keeps updating; the settled weight is not detected.
+- The target alert comes at a fixed 34 g (`ShotAlerts.TARGET_GRAMS`), without target weight or offset.
+- The scale connects to the first device named `BOOKOO…`, without a way to disconnect.
+- Every shot is saved as a vibration CSV, without a switch.
 
-Not built yet: master data, history, Room, Hilt, weight curve, per-machine calibration, pour over, backup.
+Room, Navigation Compose and Hilt are not set up yet. Update this section after each step.
+
+## Decided by measurement
+
+Don't undo these:
+
+- The accelerometer runs at its maximum rate, not at 200 Hz.
+- No microphone. It was tried and removed.
 
 ## Pump detection
 
