@@ -36,12 +36,15 @@ import androidx.compose.ui.unit.dp
 
 private const val SLIDE_MS = 350
 private val ItemSize = 48.dp
+
+/** The height of the toolbar, and the size of the button next to it. */
+private val MenuHeight = 64.dp
 private val Elevation = 3.dp
 
 val FloatingMenuMargin = 16.dp
 
 /** The height of the menu with a margin above and below. */
-val FloatingMenuSpace = 64.dp + FloatingMenuMargin * 2
+val FloatingMenuSpace = MenuHeight + FloatingMenuMargin * 2
 
 /** A floating toolbar with the main screens, and next to it the button to add something to the open one. */
 @Composable
@@ -61,7 +64,7 @@ fun FloatingMenu(
         ) {
             FloatingActionButton(
                 onClick = { onAdd(selected) },
-                modifier = Modifier.padding(start = 8.dp),
+                modifier = Modifier.padding(start = 8.dp).size(MenuHeight),
                 containerColor = MaterialTheme.colorScheme.primary,
                 elevation = FloatingActionButtonDefaults.elevation(Elevation, Elevation, Elevation, Elevation),
             ) {
