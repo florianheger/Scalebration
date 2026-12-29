@@ -23,23 +23,34 @@ class BookooProtocolTest {
 
     @Test
     fun `reads positive and negative weights`() {
-        assertEquals(36.48, BookooProtocol.parseWeight(packet('+', 3648))!!, 0.0)
-        assertEquals(-12.5, BookooProtocol.parseWeight(packet('-', 1250))!!, 0.0)
-        assertEquals(0.0, BookooProtocol.parseWeight(packet('+', 0))!!, 0.0)
+        assertEquals(36.48, BookooProtocol.parseReading(packet('+', 3648))!!.weightGrams, 0.0)
+        assertEquals(-12.5, BookooProtocol.parseReading(packet('-', 1250))!!.weightGrams, 0.0)
+        assertEquals(0.0, BookooProtocol.parseReading(packet('+', 0))!!.weightGrams, 0.0)
+    }
+
+    @Test
+    fun `reads the flow rate`() {
+        val bytes = packet('+', 3648).also {
+            it[10] = '-'.code.toByte()
+            it[11] = 0x01
+            it[12] = 0x2C
+            it[19] = checksum(it)
+        }
+        assertEquals(-3.0, BookooProtocol.parseReading(bytes)!!.flowGramsPerSecond, 0.0)
     }
 
     @Test
     fun `uses all three weight bytes`() {
-        assertEquals(1999.99, BookooProtocol.parseWeight(packet('+', 199_999))!!, 0.0)
+        assertEquals(1999.99, BookooProtocol.parseReading(packet('+', 199_999))!!.weightGrams, 0.0)
     }
 
     @Test
     fun `rejects damaged and unknown packets`() {
         val damaged = packet('+', 3648).also { it[9] = 0 }
-        assertNull(BookooProtocol.parseWeight(damaged))
+        assertNull(BookooProtocol.parseReading(damaged))
         val otherType = packet('+', 3648).also { it[1] = 0x0C; it[19] = checksum(it) }
-        assertNull(BookooProtocol.parseWeight(otherType))
-        assertNull(BookooProtocol.parseWeight(packet('+', 3648).copyOf(10)))
+        assertNull(BookooProtocol.parseReading(otherType))
+        assertNull(BookooProtocol.parseReading(packet('+', 3648).copyOf(10)))
     }
 
     @Test

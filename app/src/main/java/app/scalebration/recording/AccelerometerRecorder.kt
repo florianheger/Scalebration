@@ -41,7 +41,7 @@ data class RecorderState(
  * Records the accelerometer to a CSV file in Download/Scalebration and looks for brews meanwhile.
  *
  * Sensor callbacks and file access all run on one background thread, which owns every private
- * `var` below. [start], [stop] and [release] may be called from the main thread.
+ * `var` below. The public functions may be called from the main thread.
  */
 class AccelerometerRecorder(
     context: Context,
@@ -66,12 +66,34 @@ class AccelerometerRecorder(
     private var stats = SampleStats()
     private var lastPublishedNs = 0L
 
+    /** Whether the sensor is on even without a recording, see [listen]. */
+    private var isListening = false
+
+    /** The latest samples while listening, so that a recording also shows what came before the brew. */
+    private val recentSamples = ArrayDeque<Sample>()
+
+    private class Sample(val timestampNs: Long, val x: Float, val y: Float, val z: Float)
+
+    /** Looks for the pump without writing a file. [start] can add one at any time. */
+    fun listen() {
+        handler.post { listenOnThread() }
+    }
+
     fun start(activity: RecordedActivity) {
         handler.post { startOnThread(activity) }
     }
 
+    /** Ends listening and saves a running recording. */
     fun stop() {
         handler.post { finish(error = null) }
+    }
+
+    /** Like [stop], but also forgets the results in [state]. */
+    fun clear() {
+        handler.post {
+            finish(error = null)
+            _state.value = RecorderState()
+        }
     }
 
     /** Saves a running recording and ends the background thread. */
@@ -80,42 +102,70 @@ class AccelerometerRecorder(
         thread.quitSafely()
     }
 
+    private fun listenOnThread() {
+        if (isListening || output != null) return
+        reset()
+        _state.value = RecorderState()
+        isListening = turnSensorOn()
+    }
+
     private fun startOnThread(activity: RecordedActivity) {
         if (output != null) return
         if (sensor == null) {
             _state.value = RecorderState(error = RecorderError.NO_SENSOR)
             return
         }
-        stats = SampleStats()
-        tracker = BrewTracker()
-        lastPublishedNs = 0
+        if (!isListening) reset()
         fileName = "${LocalDateTime.now().format(FILE_TIME)}_${activity.id}.csv"
         try {
             val writer = openFile(fileName)
             output = writer
-            csv = CsvRecordingWriter(writer).apply { writeHeader(metadata(activity, sensor)) }
+            csv = CsvRecordingWriter(writer).apply {
+                writeHeader(metadata(activity, sensor))
+                recentSamples.forEach { writeSample(it.timestampNs, it.x, it.y, it.z) }
+            }
         } catch (e: IOException) {
-            finish(RecorderError.STORAGE)
+            onStorageError()
             return
         }
+        recentSamples.forEach { stats = stats.plus(it.timestampNs) }
+        recentSamples.clear()
         _state.value = RecorderState(isRecording = true)
-        if (!sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_FASTEST, handler)) {
-            finish(RecorderError.NO_SENSOR)
-        }
+        if (!isListening) turnSensorOn()
+    }
+
+    private fun reset() {
+        stats = SampleStats()
+        tracker = BrewTracker()
+        lastPublishedNs = 0
+        recentSamples.clear()
+    }
+
+    private fun turnSensorOn(): Boolean {
+        val isOn = sensor != null &&
+            sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_FASTEST, handler)
+        if (!isOn) finish(RecorderError.NO_SENSOR)
+        return isOn
     }
 
     override fun onSensorChanged(event: SensorEvent) {
-        val csv = csv ?: return
         val (x, y, z) = event.values
+        val pumpEvent = tracker.onSample(event.timestamp, x, y, z)
+        pumpEvent?.let(onPumpEvent)
+
+        val csv = csv
+        if (csv == null) {
+            recentSamples.addLast(Sample(event.timestamp, x, y, z))
+            while (event.timestamp - recentSamples.first().timestampNs > LEAD_IN_NS) recentSamples.removeFirst()
+            return
+        }
         try {
             csv.writeSample(event.timestamp, x, y, z)
         } catch (e: IOException) {
-            finish(RecorderError.STORAGE)
+            onStorageError()
             return
         }
         stats = stats.plus(event.timestamp)
-        val pumpEvent = tracker.onSample(event.timestamp, x, y, z)
-        pumpEvent?.let(onPumpEvent)
         if (pumpEvent != null || event.timestamp - lastPublishedNs >= PUBLISH_INTERVAL_NS) {
             lastPublishedNs = event.timestamp
             _state.update {
@@ -131,24 +181,43 @@ class AccelerometerRecorder(
 
     override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) = Unit
 
-    private fun finish(error: RecorderError?) {
-        val writer = output
-        if (writer == null && error == null) return
-        sensorManager.unregisterListener(this)
-        output = null
-        csv = null
-        var result = error
-        try {
-            writer?.close()
-        } catch (e: IOException) {
-            result = RecorderError.STORAGE
+    /** Gives up the file. While listening, the sensor stays on, so that the timer still stops. */
+    private fun onStorageError() {
+        if (isListening) {
+            closeFile()
+            _state.value = RecorderState(error = RecorderError.STORAGE)
+        } else {
+            finish(RecorderError.STORAGE)
         }
+    }
+
+    private fun finish(error: RecorderError?) {
+        sensorManager.unregisterListener(this)
+        isListening = false
+        recentSamples.clear()
+        if (output == null && error == null) return
+
+        val hadFile = output != null
+        val result = if (closeFile()) error else RecorderError.STORAGE
         _state.value = RecorderState(
             stats = stats,
             brews = tracker.brews,
-            savedFile = if (result == null) "Download/$FOLDER/$fileName" else null,
+            savedFile = if (hadFile && result == null) "Download/$FOLDER/$fileName" else null,
             error = result,
         )
+    }
+
+    /** Returns false if the last samples could not be written. */
+    private fun closeFile(): Boolean {
+        val writer = output
+        output = null
+        csv = null
+        return try {
+            writer?.close()
+            true
+        } catch (e: IOException) {
+            false
+        }
     }
 
     private fun openFile(name: String): BufferedWriter {
@@ -166,10 +235,13 @@ class AccelerometerRecorder(
         return stream.bufferedWriter()
     }
 
+    private fun leadInNs(): Long =
+        if (recentSamples.isEmpty()) 0 else recentSamples.last().timestampNs - recentSamples.first().timestampNs
+
     private fun metadata(activity: RecordedActivity, sensor: Sensor) = linkedMapOf(
         "format_version" to "2",
         "activity" to activity.id,
-        "started_at" to ZonedDateTime.now().format(DateTimeFormatter.ISO_OFFSET_DATE_TIME),
+        "started_at" to ZonedDateTime.now().minusNanos(leadInNs()).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME),
         "device" to "${Build.MANUFACTURER} ${Build.MODEL}",
         "android_api" to Build.VERSION.SDK_INT.toString(),
         "sensor" to "${sensor.vendor} ${sensor.name}",
@@ -180,6 +252,7 @@ class AccelerometerRecorder(
 
     private companion object {
         const val FOLDER = "Scalebration"
+        const val LEAD_IN_NS = 5_000_000_000L
         const val PUBLISH_INTERVAL_NS = 200_000_000L
         val FILE_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss")
     }

@@ -8,6 +8,8 @@ data class ScaleState(
     val status: ScaleStatus = ScaleStatus.SEARCHING,
     /** Current weight; null until the connected scale has sent one. */
     val weightGrams: Double? = null,
+    /** Current flow rate, as measured by the scale. */
+    val flowGramsPerSecond: Double? = null,
 )
 
 /** A Bluetooth scale. All functions must be called on the main thread. */

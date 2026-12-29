@@ -206,8 +206,8 @@ class BookooScale(private val context: Context) : Scale {
 
     private fun onPacket(gatt: BluetoothGatt, packet: ByteArray) {
         if (gatt != this.gatt) return
-        val weight = BookooProtocol.parseWeight(packet) ?: return
-        _state.value = ScaleState(ScaleStatus.CONNECTED, weight)
+        val reading = BookooProtocol.parseReading(packet) ?: return
+        _state.value = ScaleState(ScaleStatus.CONNECTED, reading.weightGrams, reading.flowGramsPerSecond)
     }
 
     private fun reconnect(lost: BluetoothGatt) {

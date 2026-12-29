@@ -18,15 +18,23 @@ object BookooProtocol {
 
     private const val WEIGHT_PACKET_SIZE = 20
 
-    /** Returns the weight in grams, or null if [packet] is not a valid weight message. */
-    fun parseWeight(packet: ByteArray): Double? {
+    data class Reading(val weightGrams: Double, val flowGramsPerSecond: Double)
+
+    /** Returns the measured values, or null if [packet] is not a valid weight message. */
+    fun parseReading(packet: ByteArray): Reading? {
         if (packet.size != WEIGHT_PACKET_SIZE || packet[0] != 0x03.toByte() || packet[1] != 0x0B.toByte()) return null
         val checksum = packet.dropLast(1).fold(0) { sum, byte -> sum xor byte.toInt() }.toByte()
         if (checksum != packet.last()) return null
 
-        val hundredths = (packet.unsigned(7) shl 16) or (packet.unsigned(8) shl 8) or packet.unsigned(9)
-        val isNegative = packet[6] == '-'.code.toByte()
-        return (if (isNegative) -hundredths else hundredths) / 100.0
+        return Reading(
+            weightGrams = packet.signedHundredths(signIndex = 6, digits = 7..9),
+            flowGramsPerSecond = packet.signedHundredths(signIndex = 10, digits = 11..12),
+        )
+    }
+
+    private fun ByteArray.signedHundredths(signIndex: Int, digits: IntRange): Double {
+        val hundredths = digits.fold(0) { value, index -> (value shl 8) or unsigned(index) }
+        return (if (this[signIndex] == '-'.code.toByte()) -hundredths else hundredths) / 100.0
     }
 
     private fun ByteArray.unsigned(index: Int) = this[index].toInt() and 0xFF

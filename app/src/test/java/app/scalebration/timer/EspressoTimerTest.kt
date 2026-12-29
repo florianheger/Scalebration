@@ -8,7 +8,7 @@ import org.junit.Test
 
 class EspressoTimerTest {
 
-    private val running = EspressoTimer().ready().onPumpEvent(PumpEvent.Started(1_000))
+    private val running = EspressoTimer().onPumpEvent(PumpEvent.Started(1_000))
     private val stoppedByApp = running.onPumpEvent(PumpEvent.Stopped(29_000))
 
     @Test
@@ -20,8 +20,8 @@ class EspressoTimerTest {
     }
 
     @Test
-    fun `the pump is ignored before Ready`() {
-        assertEquals(EspressoTimer(), EspressoTimer().onPumpEvent(PumpEvent.Started(1_000)))
+    fun `a new pump start does not overwrite a stopped timer`() {
+        assertEquals(stoppedByApp, stoppedByApp.onPumpEvent(PumpEvent.Started(60_000)))
     }
 
     @Test
@@ -47,15 +47,9 @@ class EspressoTimerTest {
     }
 
     @Test
-    fun `without the sensor a running timer goes on and waiting is cancelled`() {
+    fun `without the sensor a running timer goes on`() {
         val timer = running.detectionLost()
         assertEquals(TimerPhase.RUNNING, timer.phase)
         assertFalse(timer.stopsAutomatically)
-        assertEquals(EspressoTimer(), EspressoTimer().ready().detectionLost())
-    }
-
-    @Test
-    fun `Ready starts over after a finished brew`() {
-        assertEquals(EspressoTimer(TimerPhase.READY), stoppedByApp.finish().ready())
     }
 }

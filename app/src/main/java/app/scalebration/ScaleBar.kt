@@ -27,9 +27,12 @@ import app.scalebration.scale.ScaleState
 import app.scalebration.scale.ScaleStatus
 import kotlin.math.roundToInt
 
-/** Shows the scale's weight at the bottom of the screen. Asks once for the Bluetooth permission. */
+/**
+ * Shows the scale's state at the bottom of the screen, and the weight if [showWeight] is set.
+ * Asks once for the Bluetooth permission.
+ */
 @Composable
-fun ScaleBar(state: ScaleState, onPermissionGranted: () -> Unit, onTare: () -> Unit) {
+fun ScaleBar(state: ScaleState, showWeight: Boolean, onPermissionGranted: () -> Unit, onTare: () -> Unit) {
     val permissionRequest = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { onPermissionGranted() }
@@ -52,11 +55,10 @@ fun ScaleBar(state: ScaleState, onPermissionGranted: () -> Unit, onTare: () -> U
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val weight = state.weightGrams
+            val weight = state.weightGrams.takeIf { showWeight }
             if (weight != null) {
                 Text(
-                    // Rounding to whole tenths first avoids "-0.0".
-                    stringResource(R.string.scale_weight, (weight * 10).roundToInt() / 10.0),
+                    stringResource(R.string.scale_weight, roundToTenths(weight)),
                     style = MaterialTheme.typography.displaySmall,
                     modifier = Modifier.weight(1f),
                 )
@@ -75,6 +77,9 @@ fun ScaleBar(state: ScaleState, onPermissionGranted: () -> Unit, onTare: () -> U
         }
     }
 }
+
+/** Rounds before formatting, which would otherwise turn -0.04 into "-0.0". */
+fun roundToTenths(value: Double): Double = (value * 10).roundToInt() / 10.0
 
 private val ScaleStatus.message: Int
     get() = when (this) {
