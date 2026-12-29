@@ -113,8 +113,8 @@ fun BrewScreen(
                         ) { ButtonText(R.string.take_weight) }
                         else -> BigButton(
                             R.string.next,
-                            onClick = { shot.brewId?.let(onNext) },
-                            isEnabled = shot.brewId != null && isTypedWeightValid,
+                            onClick = { shot.savedId?.let(onNext) },
+                            isEnabled = shot.savedId != null && isTypedWeightValid,
                         )
                     }
                     if (shot.timer.canResume) {

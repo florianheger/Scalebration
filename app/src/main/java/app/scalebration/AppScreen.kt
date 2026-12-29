@@ -16,10 +16,14 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import app.scalebration.brew.BREW_ROUTE
+import app.scalebration.brew.BrewList
 import app.scalebration.brew.BrewViewModel
 import app.scalebration.brew.BrewsViewModel
 import app.scalebration.brew.SensorUse
+import app.scalebration.brew.Usage
+import app.scalebration.brew.WithData
 import app.scalebration.brew.brewScreens
+import app.scalebration.brew.openBrew
 import app.scalebration.brew.openNewBrew
 import app.scalebration.data.EntryKind
 import app.scalebration.entries.EntriesViewModel
@@ -58,9 +62,11 @@ fun AppScreen(viewModel: BrewViewModel, entriesViewModel: EntriesViewModel, brew
                     },
                 ) {
                     if (tab.kind == null) {
-                        EntryList(emptyList(), stringResource(R.string.no_brews), onOpen = {})
+                        WithData(entriesViewModel, brewsViewModel) { entries, brews ->
+                            BrewList(brews, entries, onOpen = { navController.openBrew(it.id) })
+                        }
                     } else {
-                        ActiveEntries(tab.kind, entriesViewModel, navController)
+                        ActiveEntries(tab.kind, entriesViewModel, brewsViewModel, navController)
                     }
                 }
             }
@@ -82,11 +88,16 @@ fun AppScreen(viewModel: BrewViewModel, entriesViewModel: EntriesViewModel, brew
 }
 
 @Composable
-private fun ActiveEntries(kind: EntryKind, viewModel: EntriesViewModel, navController: NavHostController) {
-    val entries by viewModel.entries.collectAsStateWithLifecycle()
-    val (archived, active) = (entries ?: return).of(kind).partition { it.isArchived }
+private fun ActiveEntries(
+    kind: EntryKind,
+    viewModel: EntriesViewModel,
+    brewsViewModel: BrewsViewModel,
+    navController: NavHostController,
+) = WithData(viewModel, brewsViewModel) { entries, brews ->
+    val (archived, active) = entries.of(kind).partition { it.isArchived }
     EntryList(
         entries = active,
+        usage = { Usage.of(it, brews, entries) },
         emptyText = stringResource(kind.emptyText),
         onOpen = { navController.openEntry(kind, it.id) },
         archivedCount = archived.size,

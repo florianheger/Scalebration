@@ -71,6 +71,9 @@ interface BrewDao {
     @Query("SELECT * FROM brews ORDER BY startedAt DESC, id DESC")
     fun brews(): Flow<List<Brew>>
 
+    @Query("SELECT * FROM brews WHERE id = :id")
+    suspend fun brew(id: Long): Brew?
+
     @Insert
     suspend fun insert(brew: Brew): Long
 

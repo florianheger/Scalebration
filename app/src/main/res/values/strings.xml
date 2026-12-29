@@ -41,7 +41,6 @@
     <string name="roasted_on">Geröstet am %1$s</string>
     <string name="bag">Packung</string>
     <string name="bag_error">Gramm ohne Tausenderpunkt, z. B. 1000</string>
-    <string name="grams">%1$s g</string>
     <string name="type">Typ</string>
     <string name="type_espresso">Espresso</string>
     <string name="type_pour_over">Pour Over</string>
@@ -145,4 +144,46 @@
     <string name="saved">Gespeichert: %1$s</string>
     <string name="error_no_sensor">Dieses Gerät hat keinen Beschleunigungssensor.</string>
     <string name="error_storage">Die Aufnahme konnte nicht vollständig gespeichert werden.</string>
+    <string name="brew">Bezug</string>
+    <string name="repeat">Wiederholen</string>
+    <string name="delete_brew">Bezug löschen</string>
+    <string name="delete_brew_title">Bezug löschen?</string>
+    <string name="rating">Bewertung</string>
+    <string name="rating_title">Wie war der Kaffee?</string>
+    <string name="rating_hint">Alles optional. Du kannst die Bewertung später im Bezug ändern.</string>
+    <string name="undrinkable">Ungenießbar</string>
+    <string name="not_rated">Nicht bewertet</string>
+    <string name="stars_of">%1$s von %2$s Sternen</string>
+    <plurals name="stars">
+        <item quantity="one">%1$d Stern</item>
+        <item quantity="other">%1$d Sterne</item>
+    </plurals>
+    <string name="done">Fertig</string>
+    <string name="final_weight">Endgewicht</string>
+    <string name="grind_setting_value">Mahlgrad %1$s</string>
+    <string name="average_flow">Durchfluss im Mittel</string>
+    <string name="flow">%1$s g/s</string>
+    <plurals name="brew_count">
+        <item quantity="one">%1$d Bezug</item>
+        <item quantity="other">%1$d Bezüge</item>
+    </plurals>
+    <plurals name="coffee_count">
+        <item quantity="one">%1$d Bohnensorte</item>
+        <item quantity="other">%1$d Bohnensorten</item>
+    </plurals>
+    <string name="used_amount">%1$s verbraucht</string>
+    <string name="ground_amount">%1$s gemahlen</string>
+    <string name="made_amount">%1$s zubereitet</string>
+    <string name="used_label">Kaffee verbraucht</string>
+    <string name="ground_label">Gemahlen</string>
+    <string name="made_label">Kaffee zubereitet</string>
+    <string name="coffee_kinds">Bohnensorten</string>
+    <string name="last_used">Zuletzt</string>
+    <string name="last_used_on">Zuletzt am %1$s</string>
+    <string name="not_used">Noch nicht benutzt</string>
+    <string name="stock">%1$s von %2$s (%3$s)</string>
+    <string name="remaining">noch %1$s</string>
+    <string name="target_weights">Zielgewichte</string>
+    <string name="latest_brews">Letzte Bezüge</string>
+    <string name="all_brews">Alle Bezüge anzeigen (%1$d)</string>
 </resources>

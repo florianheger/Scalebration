@@ -79,10 +79,8 @@ class Prefill(private val brews: List<Brew>, private val entries: Entries) {
         val selected = draft.copy(coffeeId = coffeeId, methodId = methodId)
         if (coffeeId == null || methodId == null) return selected
 
-        val bags = bagsOf(coffeeId)
-        val withMethod = brews.filter { it.methodId == methodId }
-        val sameCombination = withMethod.find { it.coffeeId in bags }
-        val sameMethod = withMethod.firstOrNull()
+        val sameCombination = lastBrew(coffeeId, methodId)
+        val sameMethod = brews.find { it.methodId == methodId }
         val earlier = when {
             sameCombination != null -> SetupDraft.of(sameCombination)
             sameMethod != null -> SetupDraft(grinderId = sameMethod.grinderId, dose = formatNumber(sameMethod.doseGrams))
@@ -105,6 +103,12 @@ class Prefill(private val brews: List<Brew>, private val entries: Entries) {
             celsius = draft.celsius.ifBlank { filled.celsius },
             target = draft.target.ifBlank { filled.target },
         )
+    }
+
+    /** The last brew with the coffee, or an earlier bag of it, and the method. */
+    fun lastBrew(coffeeId: Long, methodId: Long): Brew? {
+        val bags = bagsOf(coffeeId)
+        return brews.find { it.methodId == methodId && it.coffeeId in bags }
     }
 
     /** The coffee and all earlier bags it was copied from. */

@@ -197,7 +197,7 @@ Each step leaves a working app:
 3. Database; coffees, methods and grinders with lists, forms, details, archive and symbols (done)
 4. Preparation and the espresso brew screen, including settled weight, brewing without a scale, and saving (done)
 5. Live diagram and saved curves (done)
-6. Rating, brew list and details, "Wiederholen", statistics
+6. Rating, brew list and details, "Wiederholen", statistics (done)
 7. Settings; images from files
 8. Backup
 

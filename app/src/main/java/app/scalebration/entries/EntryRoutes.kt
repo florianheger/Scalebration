@@ -15,6 +15,10 @@ import androidx.navigation.navArgument
 import app.scalebration.R
 import app.scalebration.SubScreen
 import app.scalebration.brew.BrewsViewModel
+import app.scalebration.brew.Usage
+import app.scalebration.brew.WithData
+import app.scalebration.brew.openBrew
+import app.scalebration.brew.openBrewsOf
 import app.scalebration.closeScreen
 import app.scalebration.data.EntryKind
 import app.scalebration.data.uses
@@ -47,7 +51,7 @@ fun NavGraphBuilder.entryScreens(
         type = NavType.BoolType
         defaultValue = false
     }
-    composable(ARCHIVE, listOf(kind)) { Archive(it.kind, viewModel, navController) }
+    composable(ARCHIVE, listOf(kind)) { Archive(it.kind, viewModel, brewsViewModel, navController) }
     composable(DETAIL, listOf(kind, id)) { Detail(it.kind, it.entryId, viewModel, brewsViewModel, navController) }
     composable(EDIT, listOf(kind, id, isNewBag)) {
         Form(it.kind, it.entryId, it.arguments!!.getBoolean("isNewBag"), viewModel, navController)
@@ -58,15 +62,22 @@ private val NavBackStackEntry.kind get() = EntryKind.valueOf(arguments!!.getStri
 private val NavBackStackEntry.entryId get() = arguments!!.getLong("id")
 
 @Composable
-private fun Archive(kind: EntryKind, viewModel: EntriesViewModel, navController: NavHostController) {
-    val entries by viewModel.entries.collectAsStateWithLifecycle()
+private fun Archive(
+    kind: EntryKind,
+    viewModel: EntriesViewModel,
+    brewsViewModel: BrewsViewModel,
+    navController: NavHostController,
+) {
     SubScreen(stringResource(R.string.archive), onBack = { navController.closeScreen(ARCHIVE) }) { insets ->
-        EntryList(
-            entries = entries?.of(kind)?.filter { it.isArchived } ?: return@SubScreen,
-            emptyText = stringResource(R.string.archive_empty),
-            onOpen = { navController.openEntry(kind, it.id) },
-            modifier = Modifier.padding(insets),
-        )
+        WithData(viewModel, brewsViewModel) { entries, brews ->
+            EntryList(
+                entries = entries.of(kind).filter { it.isArchived },
+                usage = { Usage.of(it, brews, entries) },
+                emptyText = stringResource(R.string.archive_empty),
+                onOpen = { navController.openEntry(kind, it.id) },
+                modifier = Modifier.padding(insets),
+            )
+        }
     }
 }
 
@@ -78,24 +89,28 @@ private fun Detail(
     brewsViewModel: BrewsViewModel,
     navController: NavHostController,
 ) {
-    val allBrews by brewsViewModel.brews.collectAsStateWithLifecycle()
-    val entries by viewModel.entries.collectAsStateWithLifecycle()
-    val entry = (entries ?: return).of(kind).find { it.id == id } ?: return
-    val brews = (allBrews ?: return).filter { it.uses(entry) }
-    EntryDetailScreen(
-        entry = entry,
-        onBack = { navController.closeScreen(DETAIL) },
-        onEdit = { navController.openForm(kind, id) },
-        onNewBag = { navController.openForm(kind, id, isNewBag = true) },
-        onArchive = { isArchived ->
-            if (navController.closeScreen(DETAIL)) viewModel.save(entry.withArchived(isArchived))
-        },
-        onDelete = if (brews.isEmpty()) {
-            { if (navController.closeScreen(DETAIL)) viewModel.delete(entry) }
-        } else {
-            null
-        },
-    )
+    WithData(viewModel, brewsViewModel) { entries, allBrews ->
+        val entry = entries.of(kind).find { it.id == id } ?: return@WithData
+        val brews = allBrews.filter { it.uses(entry) }
+        EntryDetailScreen(
+            entry = entry,
+            brews = brews,
+            entries = entries,
+            onOpenBrew = { navController.openBrew(it.id) },
+            onOpenAllBrews = { navController.openBrewsOf(kind, id) },
+            onBack = { navController.closeScreen(DETAIL) },
+            onEdit = { navController.openForm(kind, id) },
+            onNewBag = { navController.openForm(kind, id, isNewBag = true) },
+            onArchive = { isArchived ->
+                if (navController.closeScreen(DETAIL)) viewModel.save(entry.withArchived(isArchived))
+            },
+            onDelete = if (brews.isEmpty()) {
+                { if (navController.closeScreen(DETAIL)) viewModel.delete(entry) }
+            } else {
+                null
+            },
+        )
+    }
 }
 
 @Composable

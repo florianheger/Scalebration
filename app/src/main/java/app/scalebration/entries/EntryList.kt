@@ -3,14 +3,18 @@ package app.scalebration.entries
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -20,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -27,6 +32,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.scalebration.R
+import app.scalebration.brew.Usage
+import app.scalebration.brew.formatGrams
+import app.scalebration.brew.formatLitres
+import app.scalebration.brew.formatTime
+import app.scalebration.brew.remainingGrams
 import app.scalebration.data.Coffee
 import app.scalebration.data.Entry
 import app.scalebration.data.Grinder
@@ -36,6 +46,7 @@ import app.scalebration.data.Method
 @Composable
 fun EntryList(
     entries: List<Entry>,
+    usage: (Entry) -> Usage,
     emptyText: String,
     onOpen: (Entry) -> Unit,
     modifier: Modifier = Modifier,
@@ -54,7 +65,7 @@ fun EntryList(
             }
         }
         items(entries, key = { it.id }) { entry ->
-            EntryRow(entry, onClick = { onOpen(entry) })
+            EntryRow(entry, usage(entry), onClick = { onOpen(entry) })
             HorizontalDivider()
         }
         if (archivedCount > 0) {
@@ -78,7 +89,7 @@ fun EntryList(
 }
 
 @Composable
-private fun EntryRow(entry: Entry, onClick: () -> Unit) {
+private fun EntryRow(entry: Entry, usage: Usage, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 13.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -87,27 +98,49 @@ private fun EntryRow(entry: Entry, onClick: () -> Unit) {
         SymbolTile(entry.symbol)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             when (entry) {
-                is Coffee -> CoffeeLines(entry)
-                is Method, is Grinder -> Text(entry.name, style = MaterialTheme.typography.titleMedium)
+                is Coffee -> CoffeeLines(entry, usage)
+                is Method -> {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(entry.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        TypeLabel(entry)
+                    }
+                    UsageLines(usage, R.string.used_amount, showsMade = true)
+                }
+                is Grinder -> {
+                    Text(entry.name, style = MaterialTheme.typography.titleMedium)
+                    UsageLines(usage, R.string.ground_amount, showsMade = false)
+                }
             }
         }
-        if (entry is Method) TypeLabel(entry)
     }
 }
 
 @Composable
-private fun CoffeeLines(coffee: Coffee) {
+private fun UsageLines(usage: Usage, amountLabel: Int, showsMade: Boolean) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Text(
-        buildAnnotatedString {
-            append(coffee.name)
-            if (coffee.roastery.isNotEmpty()) {
-                val small = MaterialTheme.typography.bodyMedium.toSpanStyle()
-                withStyle(small.merge(SpanStyle(color = muted))) { append("  ${coffee.roastery}") }
-            }
-        },
-        style = MaterialTheme.typography.titleMedium,
+    val lastUsed = usage.lastUsed
+    if (lastUsed == null) {
+        Text(stringResource(R.string.not_used), style = MaterialTheme.typography.bodyMedium, color = muted)
+        return
+    }
+    val facts = listOfNotNull(
+        pluralStringResource(R.plurals.brew_count, usage.brewCount, usage.brewCount),
+        stringResource(amountLabel, formatGrams(usage.coffeeGrams)),
+        if (showsMade) stringResource(R.string.made_amount, formatLitres(usage.madeGrams)) else null,
+        pluralStringResource(R.plurals.coffee_count, usage.coffeeCount, usage.coffeeCount),
     )
+    Text(facts.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
+    Text(
+        stringResource(R.string.last_used_on, formatTime(lastUsed)),
+        style = MaterialTheme.typography.bodyMedium,
+        color = muted,
+    )
+}
+
+@Composable
+private fun CoffeeLines(coffee: Coffee, usage: Usage) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    CoffeeName(coffee)
     val roast = listOfNotNull(
         coffee.roastDate?.let { stringResource(R.string.roasted_on, formatDate(it)) },
         coffee.roastType.ifEmpty { null },
@@ -115,7 +148,11 @@ private fun CoffeeLines(coffee: Coffee) {
     if (roast.isNotEmpty()) {
         Text(roast.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = muted)
     }
-    coffee.bagGrams?.let { Text(stringResource(R.string.grams, formatNumber(it))) }
+    Row {
+        Text(stockText(coffee, usage), Modifier.weight(1f))
+        Text(pluralStringResource(R.plurals.brew_count, usage.brewCount, usage.brewCount))
+    }
+    StockBar(coffee, usage)
 }
 
 @Composable
@@ -129,4 +166,41 @@ private fun TypeLabel(method: Method) {
             .background(colors.primaryContainer, RoundedCornerShape(12.dp))
             .padding(horizontal = 10.dp, vertical = 2.dp),
     )
+}
+
+/** The name, with the roastery smaller behind it. */
+@Composable
+fun CoffeeName(coffee: Coffee) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Text(
+        buildAnnotatedString {
+            append(coffee.name)
+            if (coffee.roastery.isNotEmpty()) {
+                val small = MaterialTheme.typography.bodyMedium.toSpanStyle()
+                withStyle(small.merge(SpanStyle(color = muted))) { append("  ${coffee.roastery}") }
+            }
+        },
+        style = MaterialTheme.typography.titleMedium,
+    )
+}
+
+/** "55 g von 250 g (195 g)", or only what was used if the size of the bag is unknown. */
+@Composable
+fun stockText(coffee: Coffee, usage: Usage): String {
+    val used = formatGrams(usage.coffeeGrams)
+    val bag = coffee.bagGrams ?: return stringResource(R.string.used_amount, used)
+    val remaining = coffee.remainingGrams(usage) ?: 0.0
+    return stringResource(R.string.stock, used, formatGrams(bag), formatGrams(remaining))
+}
+
+/** Shows how much of the bag is left. */
+@Composable
+fun StockBar(coffee: Coffee, usage: Usage) {
+    val bag = coffee.bagGrams ?: return
+    val remaining = coffee.remainingGrams(usage) ?: return
+    val colors = MaterialTheme.colorScheme
+    Box(Modifier.fillMaxWidth().padding(top = 4.dp).height(6.dp).background(colors.outlineVariant, CircleShape)) {
+        val share = (remaining / bag).toFloat()
+        Box(Modifier.fillMaxWidth(share).fillMaxHeight().background(colors.primary, CircleShape))
+    }
 }

@@ -42,8 +42,8 @@ data class ShotState(
     val isFinished: Boolean = false,
     /** Null if the scale did not measure one. */
     val finalGrams: Double? = null,
-    /** Set as soon as the brew is in the database. */
-    val brewId: Long? = null,
+    /** Set as long as the database has the brew as it is here. */
+    val savedId: Long? = null,
 )
 
 /**
@@ -245,6 +245,8 @@ class BrewViewModel @Inject constructor(
             finalGrams = if (shot.isFinished) shot.finalGrams else weight.lastGrams,
         )
         val points = weight.curve
+        _shot.update { it.copy(savedId = null) }
+        val saveNumber = ++lastSave
         viewModelScope.launch {
             database.withLock {
                 val savedId = savedIds[shot.timer.startNs]
@@ -252,13 +254,16 @@ class BrewViewModel @Inject constructor(
                 val id = savedId ?: brewDao.insert(brew)
                 savedIds[shot.timer.startNs] = id
                 if (points.isNotEmpty()) brewDao.saveCurve(Curve(id, points))
-                _shot.update { if (it.timer.startNs == shot.timer.startNs) it.copy(brewId = id) else it }
+                if (saveNumber == lastSave && _shot.value.timer.startNs == shot.timer.startNs) {
+                    _shot.update { it.copy(savedId = id) }
+                }
             }
         }
     }
 
     /** The database ids of the shots, by their start time. */
     private val savedIds = mutableMapOf<Long, Long>()
+    private var lastSave = 0
 
     override fun onCleared() {
         recorder.release()
