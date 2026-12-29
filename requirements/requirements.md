@@ -193,7 +193,7 @@ Done: a prototype with vibration recording, reliable pump detection, espresso ti
 Each step leaves a working app:
 
 1. Decisions written down (done)
-2. Theme and navigation; the existing timer and vibration recording stay usable
+2. Theme and navigation; the existing timer and vibration recording stay usable (done)
 3. Database; coffees, methods and grinders with lists, forms, details, archive and symbols
 4. Preparation and the espresso brew screen, including settled weight, brewing without a scale, and saving
 5. Live diagram and saved curves
