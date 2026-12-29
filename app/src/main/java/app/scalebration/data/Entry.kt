@@ -3,10 +3,12 @@ package app.scalebration.data
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import java.time.LocalDate
+import kotlinx.serialization.Serializable
 
 /** What the user sets up once and then selects for each brew. */
 enum class EntryKind { COFFEE, METHOD, GRINDER }
 
+/** The names of the fields are part of the backup format, see [app.scalebration.backup.BackupData]. */
 sealed interface Entry {
     /** 0 until it has been saved. */
     val id: Long
@@ -20,12 +22,13 @@ sealed interface Entry {
 }
 
 /** One bag of coffee. */
+@Serializable
 @Entity(tableName = "coffees")
 data class Coffee(
     @PrimaryKey(autoGenerate = true) override val id: Long = 0,
     override val name: String,
     val roastery: String = "",
-    val roastDate: LocalDate? = null,
+    @Serializable(DateSerializer::class) val roastDate: LocalDate? = null,
     val roastType: String = "",
     val bagGrams: Double? = null,
     override val symbol: Symbol = Symbol.BEAN,
@@ -40,6 +43,7 @@ data class Coffee(
 enum class MethodType { ESPRESSO, POUR_OVER, OTHER }
 
 /** A machine or a device to brew with. */
+@Serializable
 @Entity(tableName = "methods")
 data class Method(
     @PrimaryKey(autoGenerate = true) override val id: Long = 0,
@@ -52,6 +56,7 @@ data class Method(
     override val image: String? = null,
 ) : Entry
 
+@Serializable
 @Entity(tableName = "grinders")
 data class Grinder(
     @PrimaryKey(autoGenerate = true) override val id: Long = 0,

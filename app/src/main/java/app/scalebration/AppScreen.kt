@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -15,6 +16,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import app.scalebration.backup.BackupSection
+import app.scalebration.backup.BackupViewModel
 import app.scalebration.brew.BREW_ROUTE
 import app.scalebration.brew.BrewList
 import app.scalebration.brew.BrewViewModel
@@ -85,6 +88,7 @@ fun AppScreen(viewModel: BrewViewModel, entriesViewModel: EntriesViewModel, brew
                     onConnectScale = viewModel::connectScale,
                     onDisconnectScale = viewModel::disconnectScale,
                     onRecordVibration = { navController.open(Route.RECORDING) },
+                    backup = { BackupSection(hiltViewModel<BackupViewModel>().manager) },
                     modifier = Modifier.padding(insets),
                 )
             }

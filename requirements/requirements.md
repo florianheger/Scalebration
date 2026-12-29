@@ -145,6 +145,7 @@ Official documentation: <https://github.com/BooKooCode/OpenSource/blob/main/book
 - The user chooses a local folder once, so that another app (e.g. Nextcloud) can sync it.
 - **Export:** runs automatically after every data change.
 - **Import:** started manually; replaces all existing data after a confirmation prompt. No merging.
+- **Folder with an existing backup:** the app asks whether to import or overwrite it, so that a new installation can't destroy the backup.
 - The backup contains **all** data: master data including images, brews including curves, target weights and settings. Vibration recordings are not part of it.
 - Implementation: Storage Access Framework, versioned file format.
 
@@ -199,7 +200,7 @@ Each step leaves a working app:
 5. Live diagram and saved curves (done)
 6. Rating, brew list and details, "Wiederholen", statistics (done)
 7. Settings; images from files (done)
-8. Backup
+8. Backup (done)
 
 Later: home screen, brewing with Pour Over and Andere, vibration calibration per machine.
 

@@ -4,18 +4,23 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.PrimaryKey
 import kotlin.math.roundToLong
+import kotlinx.serialization.Serializable
 
 /** The weight at one moment of a shot; [timeMs] counts from the start of the timer. */
 data class CurvePoint(val timeMs: Long, val grams: Double, val flow: Double)
 
 /** The weight during a brew. Apart from [Brew], because the lists don't need it. */
+@Serializable
 @Entity(
     tableName = "curves",
     foreignKeys = [
         ForeignKey(Brew::class, parentColumns = ["id"], childColumns = ["brewId"], onDelete = ForeignKey.CASCADE),
     ],
 )
-data class Curve(@PrimaryKey val brewId: Long, val points: List<CurvePoint>)
+data class Curve(
+    @PrimaryKey val brewId: Long,
+    @Serializable(PointsSerializer::class) val points: List<CurvePoint>,
+)
 
 /** Points as text: "milliseconds,grams × 100,flow × 100", separated by spaces. The scale measures no finer. */
 object CurveText {

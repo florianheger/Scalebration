@@ -203,4 +203,27 @@
     <string name="target_weights">Zielgewichte</string>
     <string name="latest_brews">Letzte Bezüge</string>
     <string name="all_brews">Alle Bezüge anzeigen (%1$d)</string>
+    <string name="backup">Datensicherung</string>
+    <string name="backup_folder">Ordner</string>
+    <string name="backup_no_folder">Kein Ordner gewählt, es wird nichts gesichert</string>
+    <string name="pick">Auswählen</string>
+    <string name="change">Ändern</string>
+    <string name="backup_export">Exportieren</string>
+    <string name="backup_export_hint">Läuft nach jeder Änderung von selbst</string>
+    <string name="backup_last">Zuletzt am %1$s</string>
+    <string name="backup_now">Jetzt</string>
+    <string name="backup_import">Importieren</string>
+    <string name="backup_import_hint">Ersetzt alle Daten in der App</string>
+    <string name="backup_imported">Die Sicherung wurde importiert.</string>
+    <string name="backup_exists_title">Dort liegt schon eine Sicherung</string>
+    <string name="backup_exists_text">Importieren ersetzt alle Daten in der App durch diese Sicherung. Überschreiben ersetzt die Sicherung durch die Daten der App.</string>
+    <string name="backup_exists_import">Importieren</string>
+    <string name="backup_exists_overwrite">Überschreiben</string>
+    <string name="import_title">Alle Daten ersetzen?</string>
+    <string name="import_text">Die Sicherung vom %1$s enthält %2$s Bezüge. Alle Daten in der App werden durch sie ersetzt. Das kann nicht rückgängig gemacht werden.</string>
+    <string name="import_confirm">Ersetzen</string>
+    <string name="backup_error_folder">Der Export ist fehlgeschlagen. Wähle den Ordner bitte neu aus.</string>
+    <string name="backup_error_file">Diese Datei ist keine gültige Sicherung.</string>
+    <string name="backup_error_newer">Die Sicherung stammt aus einer neueren Version der App.</string>
+    <string name="backup_error_read">Die Datei konnte nicht gelesen werden.</string>
 </resources>

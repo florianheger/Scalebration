@@ -25,6 +25,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -53,6 +54,7 @@ fun SettingsScreen(
     onConnectScale: () -> Unit,
     onDisconnectScale: () -> Unit,
     onRecordVibration: () -> Unit,
+    backup: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -81,6 +83,7 @@ fun SettingsScreen(
                 modifier = Modifier.clickable(onClick = onRecordVibration),
             ) { Icon(painterResource(R.drawable.ic_next), contentDescription = null) }
         }
+        backup()
     }
 }
 
@@ -163,6 +166,8 @@ private fun ScaleRow(isUsed: Boolean, scale: ScaleState, onConnect: () -> Unit, 
 @Composable
 private fun OffsetRow(grams: Double, onChange: (Double) -> Unit) {
     var text by rememberSaveable { mutableStateOf(formatNumber(grams)) }
+    // An import can change the number while it is shown.
+    LaunchedEffect(grams) { if (parseNumber(text) != grams) text = formatNumber(grams) }
     SettingRow(stringResource(R.string.target_offset), detail = stringResource(R.string.target_offset_hint)) {
         OutlinedTextField(
             value = text,

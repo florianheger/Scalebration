@@ -15,13 +15,15 @@ New machine: JDK 21, Android SDK with `platforms;android-37.0` and `build-tools;
 
 ## Current state
 
-`requirements.md` is up to date with all decisions, and its design link shows the screens. Steps 2 to 7 of section 10 are done; the backup is missing. The scale still connects to the first device named `BOOKOO…`.
+All steps of section 10 in `requirements.md` are done; its last paragraph lists what comes later. The design link there shows the screens. Known gap: the scale connects to the first device named `BOOKOO…`.
 
-Update this section after each step.
+Packages: `brew` (steps of a brew, history, statistics), `entries` (coffees, methods, grinders), `data` (database), `backup`, `settings`, `scale`, `timer`, `detection` and `recording`. The rules worth testing are in plain Kotlin classes without Android: `PumpDetector`, `EspressoTimer`, `ShotAlerts`, `ShotWeight`, `Prefill`, `Usage`, `BackupFormat`.
 
 ## Database
 
 Room, `data/AppDatabase.kt`. The user has real data on the phone, so every change of the tables needs a new version and a migration; never use a destructive fallback. `app/schemas` holds one file per version and belongs in git.
+
+The entities are also the backup format (`backup/BackupFormat.kt`): new fields need a default value, and field names and enum names must not change.
 
 ## Icons
 
@@ -48,4 +50,6 @@ Protocol: <https://github.com/BooKooCode/OpenSource/blob/main/bookoo_mini_scale/
 
 ## Testing in the emulator
 
-The emulator's accelerometer is limited to 100 Hz and there is no scale, so a shot cannot be simulated with the real build. For a UI check, make a temporary build with `PumpDetector.Config.frequencyHz = 5.0` and a fake `Scale`, then toggle `sensor set acceleration` on the emulator console every 100 ms. Revert both afterwards and rebuild.
+The emulator's accelerometer is limited to 100 Hz and there is no scale, so a shot cannot be simulated with the real build. Never put fake parts into this project: copy it to a temporary folder, set `PumpDetector.Config.frequencyHz = 5.0` there, let `ScaleModule` provide a fake `Scale`, and build the copy. Then toggle `adb emu sensor set acceleration` every 100 ms.
+
+`uiautomator dump` reports `[0,0][0,0]` for everything in the lowest strip of the screen, such as the bottom menu. Tap those by position.

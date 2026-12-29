@@ -5,8 +5,10 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import java.time.Instant
+import kotlinx.serialization.Serializable
 
 /** A brew. Its coffee, method and grinder can't be deleted while it exists. */
+@Serializable
 @Entity(
     tableName = "brews",
     foreignKeys = [
@@ -25,7 +27,7 @@ data class Brew(
     val grindSetting: String = "",
     val celsius: Double? = null,
     val targetGrams: Double? = null,
-    val startedAt: Instant = Instant.EPOCH,
+    @Serializable(TimeSerializer::class) val startedAt: Instant = Instant.EPOCH,
     val durationMs: Long = 0,
     /** Null if it was not measured and not entered. */
     val finalGrams: Double? = null,
