@@ -1,9 +1,7 @@
 package app.scalebration.brew
 
+import app.scalebration.data.CurvePoint
 import kotlin.math.abs
-
-/** The weight at one moment of a shot; [timeMs] counts from the start of the timer. */
-data class CurvePoint(val timeMs: Long, val grams: Double, val flow: Double)
 
 /**
  * Follows the weight during one shot and finds the final weight after the timer has stopped.

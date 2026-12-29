@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import app.scalebration.AlertSounds
 import app.scalebration.data.Brew
 import app.scalebration.data.BrewDao
+import app.scalebration.data.Curve
+import app.scalebration.data.CurvePoint
 import app.scalebration.detection.PumpEvent
 import app.scalebration.recording.AccelerometerRecorder
 import app.scalebration.recording.RecordedActivity
@@ -242,17 +244,15 @@ class BrewViewModel @Inject constructor(
             durationMs = (shot.timer.endNs - shot.timer.startNs) / NS_PER_MS,
             finalGrams = if (shot.isFinished) shot.finalGrams else weight.lastGrams,
         )
+        val points = weight.curve
         viewModelScope.launch {
             database.withLock {
-                val id = savedIds[shot.timer.startNs]
-                if (id == null) {
-                    savedIds[shot.timer.startNs] = brewDao.insert(brew)
-                } else {
-                    brewDao.update(brew.copy(id = id))
-                }
-                _shot.update {
-                    if (it.timer.startNs == shot.timer.startNs) it.copy(brewId = savedIds[shot.timer.startNs]) else it
-                }
+                val savedId = savedIds[shot.timer.startNs]
+                if (savedId != null) brewDao.update(brew.copy(id = savedId))
+                val id = savedId ?: brewDao.insert(brew)
+                savedIds[shot.timer.startNs] = id
+                if (points.isNotEmpty()) brewDao.saveCurve(Curve(id, points))
+                _shot.update { if (it.timer.startNs == shot.timer.startNs) it.copy(brewId = id) else it }
             }
         }
     }
@@ -266,10 +266,10 @@ class BrewViewModel @Inject constructor(
         sounds.release()
     }
 
-    private companion object {
-        const val NS_PER_MS = 1_000_000L
-        const val RECORDING_AFTER_STOP_MS = 10_000L
-        const val WEIGHING_INTERVAL_MS = 100L
+    companion object {
+        private const val NS_PER_MS = 1_000_000L
+        private const val RECORDING_AFTER_STOP_MS = 10_000L
+        private const val WEIGHING_INTERVAL_MS = 100L
 
         /** How long before the target weight the alert comes; coffee keeps flowing after the stop. */
         const val TARGET_OFFSET_GRAMS = 2.0

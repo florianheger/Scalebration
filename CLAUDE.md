@@ -15,9 +15,9 @@ New machine: JDK 21, Android SDK with `platforms;android-37.0` and `build-tools;
 
 ## Current state
 
-`requirements.md` is up to date with all decisions, and its design link shows the screens. Steps 2 to 4 of section 10 are done. The code still differs from the requirements:
+`requirements.md` is up to date with all decisions, and its design link shows the screens. Steps 2 to 5 of section 10 are done. The code still differs from the requirements:
 
-- Brews are stored, but the list of brews is empty, and there is no rating, diagram, "Wiederholen" or statistics.
+- Brews are stored, but the list of brews is empty, and there is no rating, "Wiederholen" or statistics.
 - The offset of the target alert is fixed (`BrewViewModel.TARGET_OFFSET_GRAMS`), and the sounds can't be switched off.
 - The scale connects to the first device named `BOOKOO…`, without a way to disconnect.
 - Every shot is saved as a vibration CSV, without a switch.

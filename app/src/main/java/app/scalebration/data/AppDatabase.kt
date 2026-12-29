@@ -25,9 +25,9 @@ import kotlinx.coroutines.flow.Flow
 
 /** Every change of the tables needs a new version and a migration; the user's data must survive. */
 @Database(
-    entities = [Coffee::class, Method::class, Grinder::class, Brew::class],
-    version = 2,
-    autoMigrations = [AutoMigration(1, 2)],
+    entities = [Coffee::class, Method::class, Grinder::class, Brew::class, Curve::class],
+    version = 3,
+    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3)],
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
@@ -77,11 +77,24 @@ interface BrewDao {
     @Update
     suspend fun update(brew: Brew)
 
+    @Upsert
+    suspend fun saveCurve(curve: Curve)
+
+    @Query("SELECT * FROM curves WHERE brewId = :brewId")
+    fun curve(brewId: Long): Flow<Curve?>
+
+    /** Also deletes its curve. */
     @Query("DELETE FROM brews WHERE id = :id")
     suspend fun delete(id: Long)
 }
 
 class Converters {
+    @TypeConverter
+    fun toText(points: List<CurvePoint>): String = CurveText.write(points)
+
+    @TypeConverter
+    fun toPoints(text: String): List<CurvePoint> = CurveText.read(text)
+
     @TypeConverter
     fun toMillis(time: Instant): Long = time.toEpochMilli()
 

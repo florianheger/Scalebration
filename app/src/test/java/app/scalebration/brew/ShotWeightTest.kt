@@ -1,5 +1,6 @@
 package app.scalebration.brew
 
+import app.scalebration.data.CurvePoint
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

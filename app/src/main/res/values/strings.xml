@@ -92,6 +92,12 @@
     <string name="shot_finished">Fertig</string>
     <string name="shot_resume_hint">Pumpe lief noch? Dann „Timer fortsetzen“ antippen.</string>
     <string name="shot_saved_hint">Der Bezug ist gespeichert.</string>
+    <string name="chart_description">Diagramm: Gewicht und Durchfluss über die Zeit</string>
+    <string name="chart_weight">Gewicht (g)</string>
+    <string name="chart_flow">Durchfluss (g/s)</string>
+    <string name="chart_time">Zeit (s)</string>
+    <string name="chart_target">Ziel %1$s g</string>
+    <string name="chart_alert">Signal bei %1$s g</string>
     <string name="prepare">Neue Brühung</string>
     <string name="to_brewing">Weiter zum Brühen</string>
     <string name="coffee">Bohne</string>

@@ -145,6 +145,14 @@ fun BrewScreen(
                 )
             }
             Status(shot, brew)
+            if (!isWeightMissing) {
+                BrewChart(
+                    points = shot.curve,
+                    stopMs = if (phase == TimerPhase.STOPPED) shot.timer.elapsedNs(0) / 1_000_000 else null,
+                    targetGrams = brew.targetGrams,
+                    alertGrams = brew.targetGrams?.let { it - BrewViewModel.TARGET_OFFSET_GRAMS },
+                )
+            }
             if (isWeightMissing) {
                 NumberField(
                     R.string.enter_weight,
