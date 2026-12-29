@@ -14,14 +14,15 @@ class BrewTracker(config: PumpDetector.Config = PumpDetector.Config()) {
 
     val strength: Double get() = detector.strength
 
-    /** Returns true if [brews] changed. */
-    fun onSample(timestampNs: Long, x: Float, y: Float, z: Float): Boolean {
+    /** Returns the detector's event if [brews] changed. */
+    fun onSample(timestampNs: Long, x: Float, y: Float, z: Float): PumpEvent? {
         val first = firstTimestampNs ?: timestampNs.also { firstTimestampNs = it }
-        when (val event = detector.onSample(timestampNs, x, y, z)) {
+        val event = detector.onSample(timestampNs, x, y, z)
+        when (event) {
             is PumpEvent.Started -> brews = brews + DetectedBrew(event.timestampNs - first)
             is PumpEvent.Stopped -> brews = brews.dropLast(1) + brews.last().copy(endNs = event.timestampNs - first)
-            null -> return false
+            null -> Unit
         }
-        return true
+        return event
     }
 }

@@ -13,6 +13,7 @@ import android.os.HandlerThread
 import android.provider.MediaStore
 import app.scalebration.detection.BrewTracker
 import app.scalebration.detection.DetectedBrew
+import app.scalebration.detection.PumpEvent
 import java.io.BufferedWriter
 import java.io.IOException
 import java.time.LocalDateTime
@@ -42,7 +43,11 @@ data class RecorderState(
  * Sensor callbacks and file access all run on one background thread, which owns every private
  * `var` below. [start], [stop] and [release] may be called from the main thread.
  */
-class AccelerometerRecorder(context: Context) : SensorEventListener {
+class AccelerometerRecorder(
+    context: Context,
+    /** Called on the background thread. */
+    private val onPumpEvent: (PumpEvent) -> Unit,
+) : SensorEventListener {
 
     private val resolver = context.contentResolver
     private val sensorManager = context.getSystemService(SensorManager::class.java)
@@ -109,8 +114,9 @@ class AccelerometerRecorder(context: Context) : SensorEventListener {
             return
         }
         stats = stats.plus(event.timestamp)
-        val brewsChanged = tracker.onSample(event.timestamp, x, y, z)
-        if (brewsChanged || event.timestamp - lastPublishedNs >= PUBLISH_INTERVAL_NS) {
+        val pumpEvent = tracker.onSample(event.timestamp, x, y, z)
+        pumpEvent?.let(onPumpEvent)
+        if (pumpEvent != null || event.timestamp - lastPublishedNs >= PUBLISH_INTERVAL_NS) {
             lastPublishedNs = event.timestamp
             _state.update {
                 it.copy(

@@ -1,6 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Scalebration</string>
+    <string name="tab_timer">Timer</string>
+    <string name="tab_recording">Aufnahme</string>
+    <string name="timer_time">%1$.1f s</string>
+    <string name="timer_ready">Bereit</string>
+    <string name="timer_start">Start</string>
+    <string name="timer_stop">Stopp</string>
+    <string name="timer_resume">Weiter</string>
+    <string name="timer_finish">Fertig</string>
+    <string name="timer_cancel">Abbrechen</string>
+    <string name="timer_hint_idle">Handy auf die Maschine legen, Tasse hinstellen und „Bereit“ antippen.</string>
+    <string name="timer_hint_ready">Warte auf die Pumpe …</string>
+    <string name="timer_hint_running">Stoppt automatisch, wenn die Pumpe ausgeht.</string>
+    <string name="timer_hint_running_manual">Stoppt nur noch mit dem Knopf.</string>
+    <string name="timer_hint_stopped">Timer gestoppt.</string>
+    <string name="timer_hint_stopped_by_app">Pumpe ist aus. Zu früh gestoppt? Dann „Weiter“ antippen.</string>
+    <string name="scale_weight">%1$.1f g</string>
+    <string name="scale_tare">Nullen</string>
+    <string name="scale_allow">Erlauben</string>
+    <string name="scale_searching">Suche Waage …</string>
+    <string name="scale_connected">Waage verbunden</string>
+    <string name="scale_bluetooth_off">Bluetooth ist aus</string>
+    <string name="scale_no_permission">Für die Waage fehlt die Berechtigung „Geräte in der Nähe“.</string>
     <string name="title">Vibration aufzeichnen</string>
     <string name="instructions">Handy auf die Maschine legen, Vorgang auswählen und Aufnahme starten. Die App muss dabei geöffnet bleiben.</string>
     <string name="activity_idle">Ruhe</string>

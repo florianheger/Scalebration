@@ -6,7 +6,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.material3.MaterialTheme
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 class MainActivity : ComponentActivity() {
 
@@ -17,18 +16,18 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             MaterialTheme {
-                RecorderScreen(
-                    state = viewModel.state.collectAsStateWithLifecycle().value,
-                    onStart = viewModel::start,
-                    onStop = viewModel::stop,
-                )
+                AppScreen(viewModel)
             }
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        viewModel.onAppVisible()
+    }
+
     override fun onStop() {
         super.onStop()
-        // Android withholds sensor data from background apps, so save now instead of leaving a gap.
-        if (!isChangingConfigurations) viewModel.stop()
+        if (!isChangingConfigurations) viewModel.onAppHidden()
     }
 }
