@@ -26,12 +26,24 @@ The user can add any number of each:
 |---|---|
 | **Grinder** | name, note |
 | **Machine / brewing device** | name, preparation method, note, vibration calibration (espresso only) |
-| **Coffee** | name, roastery, note |
+| **Coffee** | name, roastery, roast date, roast type, bag size (g), note |
 
 - The preparation method is `ESPRESSO` (portafilter) or `POUR_OVER` (e.g. AeroPress). It determines how brew mode behaves.
 - Entries already used in a brew are archived, not deleted, so old brews stay complete.
 
-**Target weight alert:** For each machine/coffee combination, the user can set an optional weight limit (e.g. 34 g). The phone beeps once per brew when the limit is reached. Requires a scale.
+**Image or symbol:** Every coffee, machine and grinder has either an image or a symbol. An image is picked with the Android file picker and copied into the app, so it stays available if the original is deleted. Symbols come from a fixed selection in the app. A new entry starts with the default symbol of its kind.
+
+**Bean stock:** Each coffee entry stands for one bag. Used amount = sum of the doses of its brews; remaining amount = bag size − used amount. Buying the same coffee again creates a new entry copied from the old one, with a new roast date. Empty bags can be archived.
+
+**Statistics:** Calculated from the saved brews, not stored separately.
+
+| Entity | Shown |
+|---|---|
+| **Coffee** | number of brews, used and remaining amount |
+| **Machine / brewing device** | number of brews, coffee used (g), coffee made (l), number of different coffees, last used |
+| **Grinder** | number of brews, coffee ground (g), number of different coffees, last used |
+
+**Target weight alert:** For each machine/coffee combination, the user can set an optional target weight (e.g. 36 g). Coffee keeps flowing after the pump stops, so the phone beeps before the target is reached: once per brew, when the weight reaches target weight − offset. The offset is a global setting (default 2 g, so the beep comes at 34 g for a 36 g target). Requires a scale.
 
 ## 3. Brew Mode – General
 
@@ -105,12 +117,12 @@ Official documentation: <https://github.com/BooKooCode/OpenSource/blob/main/book
 - The user chooses a local folder once, so that another app (e.g. Nextcloud) can sync it.
 - **Export:** runs automatically after every data change.
 - **Import:** started manually; replaces all existing data after a confirmation prompt. No merging.
-- The backup contains **all** data: master data, brews including weight curves, weight limits, calibration and settings.
+- The backup contains **all** data: master data including images, brews including weight curves, target weights, calibration and settings.
 - Implementation: Storage Access Framework, versioned file format.
 
 ## 8. Out of Scope
 
-Water profiles, recipes, bean inventory, statistics, pressure sensors.
+Water profiles, recipes, pressure sensors.
 
 ## 9. Suggested First Step
 
