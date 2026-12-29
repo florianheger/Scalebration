@@ -34,3 +34,9 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
 }
+
+// RecordingsTest replays these files, so new ones must trigger the tests again.
+tasks.withType<Test>().configureEach {
+    inputs.files(rootProject.fileTree("recordings")).withPropertyName("recordings")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}

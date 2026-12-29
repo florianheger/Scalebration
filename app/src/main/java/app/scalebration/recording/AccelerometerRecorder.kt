@@ -1,9 +1,7 @@
 package app.scalebration.recording
 
-import android.Manifest
 import android.content.ContentValues
 import android.content.Context
-import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -13,6 +11,8 @@ import android.os.Environment
 import android.os.Handler
 import android.os.HandlerThread
 import android.provider.MediaStore
+import app.scalebration.detection.BrewTracker
+import app.scalebration.detection.DetectedBrew
 import java.io.BufferedWriter
 import java.io.IOException
 import java.time.LocalDateTime
@@ -23,35 +23,30 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-/** Whether the current or last recording includes microphone values. */
-enum class MicrophoneStatus { RECORDING, NO_PERMISSION, FAILED }
-
 enum class RecorderError { NO_SENSOR, STORAGE }
 
 data class RecorderState(
     val isRecording: Boolean = false,
     val stats: SampleStats = SampleStats(),
     val acceleration: Triple<Float, Float, Float>? = null,
-    val microphone: MicrophoneStatus? = null,
-    val audioLevelDb: Double? = null,
-    val savedFiles: List<String> = emptyList(),
+    /** Vibration at the pump frequency in m/s². */
+    val pumpStrength: Double? = null,
+    val brews: List<DetectedBrew> = emptyList(),
+    val savedFile: String? = null,
     val error: RecorderError? = null,
 )
 
 /**
- * Records the accelerometer to a CSV file in Download/Scalebration, and the microphone's loudness
- * and frequencies to a second one. Without a microphone, only the accelerometer is recorded.
+ * Records the accelerometer to a CSV file in Download/Scalebration and looks for brews meanwhile.
  *
  * Sensor callbacks and file access all run on one background thread, which owns every private
  * `var` below. [start], [stop] and [release] may be called from the main thread.
  */
-class AccelerometerRecorder(private val context: Context) : SensorEventListener {
+class AccelerometerRecorder(context: Context) : SensorEventListener {
 
     private val resolver = context.contentResolver
     private val sensorManager = context.getSystemService(SensorManager::class.java)
     private val sensor: Sensor? = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
-
-    private val audio = AudioSpectrumRecorder(context)
 
     private val thread = HandlerThread("accelerometer-recorder").apply { start() }
     private val handler = Handler(thread.looper)
@@ -61,7 +56,8 @@ class AccelerometerRecorder(private val context: Context) : SensorEventListener 
 
     private var output: BufferedWriter? = null
     private var csv: CsvRecordingWriter? = null
-    private var savedFiles = emptyList<String>()
+    private var fileName = ""
+    private var tracker = BrewTracker()
     private var stats = SampleStats()
     private var lastPublishedNs = 0L
 
@@ -86,48 +82,22 @@ class AccelerometerRecorder(private val context: Context) : SensorEventListener 
             return
         }
         stats = SampleStats()
+        tracker = BrewTracker()
         lastPublishedNs = 0
-        val baseName = "${LocalDateTime.now().format(FILE_TIME)}_${activity.id}"
-        val fileName = "$baseName.csv"
-        val metadata = metadata(activity, sensor)
+        fileName = "${LocalDateTime.now().format(FILE_TIME)}_${activity.id}.csv"
         try {
             val writer = openFile(fileName)
             output = writer
-            csv = CsvRecordingWriter(writer).apply { writeHeader(metadata) }
-            savedFiles = listOf(fileName)
+            csv = CsvRecordingWriter(writer).apply { writeHeader(metadata(activity, sensor)) }
         } catch (e: IOException) {
             finish(RecorderError.STORAGE)
             return
         }
         _state.value = RecorderState(isRecording = true)
-        startAudio(baseName, metadata)
         if (!sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_FASTEST, handler)) {
             finish(RecorderError.NO_SENSOR)
         }
     }
-
-    private fun startAudio(baseName: String, metadata: Map<String, String>) {
-        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            setMicrophone(MicrophoneStatus.NO_PERMISSION)
-            return
-        }
-        // Set before starting, so that a failure on the audio thread is not overwritten.
-        setMicrophone(MicrophoneStatus.RECORDING)
-        val fileName = "${baseName}_audio.csv"
-        try {
-            audio.start(
-                out = openFile(fileName),
-                metadata = metadata + audio.metadata,
-                onLevel = { level -> _state.update { it.copy(audioLevelDb = level) } },
-                onFailure = { setMicrophone(MicrophoneStatus.FAILED) },
-            )
-            savedFiles = savedFiles + fileName
-        } catch (e: IOException) {
-            setMicrophone(MicrophoneStatus.FAILED)
-        }
-    }
-
-    private fun setMicrophone(status: MicrophoneStatus) = _state.update { it.copy(microphone = status) }
 
     override fun onSensorChanged(event: SensorEvent) {
         val csv = csv ?: return
@@ -139,9 +109,17 @@ class AccelerometerRecorder(private val context: Context) : SensorEventListener 
             return
         }
         stats = stats.plus(event.timestamp)
-        if (event.timestamp - lastPublishedNs >= PUBLISH_INTERVAL_NS) {
+        val brewsChanged = tracker.onSample(event.timestamp, x, y, z)
+        if (brewsChanged || event.timestamp - lastPublishedNs >= PUBLISH_INTERVAL_NS) {
             lastPublishedNs = event.timestamp
-            _state.update { it.copy(stats = stats, acceleration = Triple(x, y, z)) }
+            _state.update {
+                it.copy(
+                    stats = stats,
+                    acceleration = Triple(x, y, z),
+                    pumpStrength = tracker.strength,
+                    brews = tracker.brews,
+                )
+            }
         }
     }
 
@@ -151,7 +129,6 @@ class AccelerometerRecorder(private val context: Context) : SensorEventListener 
         val writer = output
         if (writer == null && error == null) return
         sensorManager.unregisterListener(this)
-        audio.stop()
         output = null
         csv = null
         var result = error
@@ -162,8 +139,8 @@ class AccelerometerRecorder(private val context: Context) : SensorEventListener 
         }
         _state.value = RecorderState(
             stats = stats,
-            microphone = _state.value.microphone,
-            savedFiles = if (result == null) savedFiles.map { "Download/$FOLDER/$it" } else emptyList(),
+            brews = tracker.brews,
+            savedFile = if (result == null) "Download/$FOLDER/$fileName" else null,
             error = result,
         )
     }
@@ -197,7 +174,6 @@ class AccelerometerRecorder(private val context: Context) : SensorEventListener 
 
     private companion object {
         const val FOLDER = "Scalebration"
-
         const val PUBLISH_INTERVAL_NS = 200_000_000L
         val FILE_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss")
     }

@@ -1,11 +1,5 @@
 package app.scalebration.recording
 
-/** Writes a `# key=value` line. */
-fun Appendable.appendMetadata(key: String, value: String) {
-    append("# ").append(key).append('=')
-        .append(value.replace('\n', ' ').replace('\r', ' ')).append('\n')
-}
-
 /**
  * Writes one recording as CSV: `# key=value` metadata lines, a column header, then one row per sample.
  *
@@ -15,7 +9,10 @@ fun Appendable.appendMetadata(key: String, value: String) {
 class CsvRecordingWriter(private val out: Appendable) {
 
     fun writeHeader(metadata: Map<String, String>) {
-        metadata.forEach { (key, value) -> out.appendMetadata(key, value) }
+        metadata.forEach { (key, value) ->
+            out.append("# ").append(key).append('=')
+                .append(value.replace('\n', ' ').replace('\r', ' ')).append('\n')
+        }
         out.append("timestamp_ns,x,y,z\n")
     }
 

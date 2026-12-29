@@ -1,8 +1,5 @@
 package app.scalebration
 
-import android.Manifest
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -12,6 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -26,11 +25,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import app.scalebration.recording.MicrophoneStatus
+import app.scalebration.detection.PumpDetector
 import app.scalebration.recording.RecordedActivity
 import app.scalebration.recording.RecorderError
 import app.scalebration.recording.RecorderState
-import app.scalebration.recording.SpectrumAnalyzer
 
 @Composable
 fun RecorderScreen(
@@ -39,11 +37,6 @@ fun RecorderScreen(
     onStop: () -> Unit,
 ) {
     var selected by rememberSaveable { mutableStateOf(RecordedActivity.BREWING) }
-
-    // Asks only if needed. Without the permission, the vibration is still recorded.
-    val startWithPermission = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { onStart(selected) }
 
     val view = LocalView.current
     DisposableEffect(view, state.isRecording) {
@@ -74,9 +67,7 @@ fun RecorderScreen(
             }
 
             Button(
-                onClick = {
-                    if (state.isRecording) onStop() else startWithPermission.launch(Manifest.permission.RECORD_AUDIO)
-                },
+                onClick = { if (state.isRecording) onStop() else onStart(selected) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp),
             ) {
                 Text(
@@ -86,6 +77,7 @@ fun RecorderScreen(
             }
 
             if (state.stats.count > 0) {
+                DetectionCard(state)
                 Column {
                     Text(stringResource(R.string.duration, state.stats.durationNs / 1e9))
                     Text(stringResource(R.string.samples, state.stats.count))
@@ -96,8 +88,7 @@ fun RecorderScreen(
                     }
                 }
             }
-            MicrophoneText(state)
-            state.savedFiles.forEach { Text(stringResource(R.string.saved, it)) }
+            state.savedFile?.let { Text(stringResource(R.string.saved, it)) }
             state.error?.let {
                 Text(stringResource(it.message), color = MaterialTheme.colorScheme.error)
             }
@@ -105,17 +96,46 @@ fun RecorderScreen(
     }
 }
 
+/** Live result of the pump detection; times count from the start of the recording. */
 @Composable
-private fun MicrophoneText(state: RecorderState) {
-    val level = state.audioLevelDb
-    when (state.microphone) {
-        MicrophoneStatus.NO_PERMISSION -> Text(stringResource(R.string.audio_no_permission))
-        MicrophoneStatus.FAILED ->
-            Text(stringResource(R.string.audio_failed), color = MaterialTheme.colorScheme.error)
-        MicrophoneStatus.RECORDING if level == SpectrumAnalyzer.SILENCE_DB ->
-            Text(stringResource(R.string.audio_silent), color = MaterialTheme.colorScheme.error)
-        MicrophoneStatus.RECORDING if level != null -> Text(stringResource(R.string.audio_level, level))
-        else -> Unit
+private fun DetectionCard(state: RecorderState) {
+    val running = state.brews.lastOrNull()?.takeIf { state.isRecording && it.endNs == null }
+    val colors = MaterialTheme.colorScheme
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = if (running != null) colors.primaryContainer else colors.surfaceVariant,
+        ),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (state.isRecording) {
+                Text(
+                    if (running != null) {
+                        stringResource(R.string.pump_running, (state.stats.durationNs - running.startNs) / 1e9)
+                    } else {
+                        stringResource(R.string.pump_off)
+                    },
+                    style = MaterialTheme.typography.headlineSmall,
+                )
+            } else if (state.brews.isEmpty()) {
+                Text(stringResource(R.string.no_brew))
+            }
+            state.brews.forEachIndexed { index, brew ->
+                val number = index + 1
+                val start = brew.startNs / 1e9
+                val end = brew.endNs?.let { it / 1e9 }
+                Text(
+                    when {
+                        end != null -> stringResource(R.string.brew_finished, number, end - start, start, end)
+                        state.isRecording -> stringResource(R.string.brew_running, number, start)
+                        else -> stringResource(R.string.brew_unfinished, number, start)
+                    },
+                )
+            }
+            state.pumpStrength?.let {
+                Text(stringResource(R.string.pump_strength, it * 1000, PumpDetector.Config().threshold * 1000))
+            }
+        }
     }
 }
 
