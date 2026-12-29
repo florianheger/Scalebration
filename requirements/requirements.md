@@ -154,8 +154,8 @@ Official documentation: <https://github.com/BooKooCode/OpenSource/blob/main/book
 Design: <https://claude.ai/artifact/9xRmCxsobD1ieaiMRf1Qyy> (private to the project owner). Where the design and this document differ, this document applies.
 
 **Navigation**
-- Floating bar at the bottom ([Material 3 floating toolbar](https://m3.material.io/components/toolbars/overview)) with an icon each: Bezüge (start screen), Bohnen, Methoden, Mühlen, Einstellungen. Only the selected one shows its name. The screens scroll beneath the bar. The bar stays in place while a pill slides to the newly selected icon.
-- Top right: a prominent button that adds an entry to the open list ("+ Brühung", "+ Bohne", "+ Methode", "+ Mühle").
+- Floating bar at the bottom ([Material 3 floating toolbar](https://m3.material.io/components/toolbars/overview)) with an icon each: Bezüge (start screen), Bohnen, Brühmethoden, Mühlen, Einstellungen. The name of the open screen is shown at the top. The screens scroll beneath the bar. The bar stays in place while a circle slides to the newly selected icon.
+- Next to the bar: a prominent "+" button that adds an entry to the open list. The settings don't have one.
 - The bar is hidden outside these five screens.
 
 **Lists:** tapping an entry opens a screen with everything known about it. Coffees, methods and grinders show their image or symbol.

@@ -7,118 +7,105 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.lerp
-import androidx.compose.ui.layout.boundsInParent
-import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlin.math.ceil
-import kotlin.math.floor
 
 private const val SLIDE_MS = 350
+private val ItemSize = 48.dp
+private val Elevation = 3.dp
 
 val FloatingMenuMargin = 16.dp
 
 /** The height of the menu with a margin above and below. */
 val FloatingMenuSpace = 64.dp + FloatingMenuMargin * 2
 
-/**
- * A floating toolbar with the main screens. Only the selected one shows its name, to keep it narrow.
- * A pill marks it and slides along when another one is selected.
- */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** A floating toolbar with the main screens, and next to it the button to add something to the open one. */
 @Composable
-fun FloatingMenu(selected: MainTab, onSelect: (MainTab) -> Unit, modifier: Modifier = Modifier) {
-    val pillColor = MaterialTheme.colorScheme.surfaceContainer
-    val position by animateFloatAsState(selected.ordinal.toFloat(), slide(), label = "pill")
-    val bounds = remember { mutableStateMapOf<Int, Rect>() }
-
-    HorizontalFloatingToolbar(
-        expanded = true,
-        modifier = modifier,
-        colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(),
-        expandedShadowElevation = 3.dp,
-    ) {
-        Row(
-            Modifier.selectableGroup().drawBehind {
-                // Between two items, the pill is between their places and sizes.
-                val from = bounds[floor(position).toInt()] ?: return@drawBehind
-                val to = bounds[ceil(position).toInt()] ?: return@drawBehind
-                val pill = lerp(from, to, position - floor(position))
-                drawRoundRect(pillColor, pill.topLeft, pill.size, CornerRadius(pill.height / 2))
-            },
+fun FloatingMenu(
+    selected: MainTab,
+    onSelect: (MainTab) -> Unit,
+    onAdd: (MainTab) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Tabs(selected, onSelect)
+        AnimatedVisibility(
+            visible = selected.addLabel != null,
+            // Not clipped, because that would cut off the shadow.
+            enter = expandHorizontally(slide(), clip = false) + scaleIn(slide()) + fadeIn(slide()),
+            exit = shrinkHorizontally(slide(), clip = false) + scaleOut(slide()) + fadeOut(slide()),
         ) {
-            MainTab.entries.forEach { tab ->
-                val isSelected = tab == selected
-                MenuItem(
-                    tab,
-                    isSelected,
-                    onClick = { onSelect(tab) },
-                    // The selected one gets what the others leave, in case its name is too long.
-                    modifier = (if (isSelected) Modifier.weight(1f, fill = false) else Modifier)
-                        .onPlaced { bounds[tab.ordinal] = it.boundsInParent() },
-                )
+            FloatingActionButton(
+                onClick = { onAdd(selected) },
+                modifier = Modifier.padding(start = 8.dp),
+                containerColor = MaterialTheme.colorScheme.primary,
+                elevation = FloatingActionButtonDefaults.elevation(Elevation, Elevation, Elevation, Elevation),
+            ) {
+                Icon(painterResource(R.drawable.ic_add), selected.addLabel?.let { stringResource(it) })
             }
         }
     }
 }
 
+/** A circle marks the selected screen and slides along when another one is selected. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun MenuItem(tab: MainTab, isSelected: Boolean, onClick: () -> Unit, modifier: Modifier) {
-    val label = stringResource(tab.menuLabel)
-    Row(
-        modifier
-            .clip(CircleShape)
-            // The sliding pill already shows the tap; the usual ripple would only cover it.
-            .selectable(isSelected, interactionSource = null, indication = null, role = Role.Tab, onClick = onClick)
-            .height(48.dp)
-            .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+private fun Tabs(selected: MainTab, onSelect: (MainTab) -> Unit) {
+    val markColor = MaterialTheme.colorScheme.surfaceContainer
+    val position by animateFloatAsState(selected.ordinal.toFloat(), slide(), label = "selected tab")
+    HorizontalFloatingToolbar(
+        expanded = true,
+        colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(),
+        expandedShadowElevation = Elevation,
     ) {
-        Icon(painterResource(tab.icon), contentDescription = if (isSelected) null else label)
-        AnimatedVisibility(
-            isSelected,
-            enter = expandHorizontally(slide(), expandFrom = Alignment.Start) + fadeIn(slide()),
-            exit = shrinkHorizontally(slide(), shrinkTowards = Alignment.Start) + fadeOut(tween(SLIDE_MS / 3)),
+        Row(
+            Modifier.selectableGroup().drawBehind {
+                val radius = ItemSize.toPx() / 2
+                drawCircle(markColor, radius, Offset(radius + position * ItemSize.toPx(), radius))
+            },
         ) {
-            Text(
-                label,
-                Modifier.padding(start = 8.dp, end = 4.dp),
-                style = MaterialTheme.typography.labelLarge,
-                maxLines = 1,
-                softWrap = false,
-                // Without the dots while there is not enough space only because of the animation.
-                overflow = if (transition.isRunning) TextOverflow.Clip else TextOverflow.Ellipsis,
-            )
+            MainTab.entries.forEach { tab ->
+                Box(
+                    Modifier
+                        .size(ItemSize)
+                        // The sliding circle already shows the tap; the usual ripple would only cover it.
+                        .selectable(
+                            selected = tab == selected,
+                            interactionSource = null,
+                            indication = null,
+                            role = Role.Tab,
+                            onClick = { onSelect(tab) },
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(painterResource(tab.icon), stringResource(tab.title)) }
+            }
         }
     }
 }
 
-/** The same for the pill and the names, so that they move together. */
+/** The same for all parts of the menu, so that they move together. */
 private fun <T> slide() = tween<T>(SLIDE_MS, easing = FastOutSlowInEasing)

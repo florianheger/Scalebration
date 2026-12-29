@@ -84,6 +84,7 @@ fun AppScreen(viewModel: BrewViewModel, entriesViewModel: EntriesViewModel, brew
             FloatingMenu(
                 selected = lastTab,
                 onSelect = navController::openTab,
+                onAdd = { if (it.kind == null) navController.openNewBrew() else navController.addEntry(it.kind) },
                 modifier = Modifier.navigationBarsPadding().padding(FloatingMenuMargin),
             )
         }
@@ -105,12 +106,7 @@ private fun Screens(
     ) {
         MainTab.entries.forEach { tab ->
             composable(tab.name) {
-                MainScreen(
-                    tab = tab,
-                    onAdd = {
-                        if (tab.kind == null) navController.openNewBrew() else navController.addEntry(tab.kind)
-                    },
-                ) { padding ->
+                MainScreen(tab) { padding ->
                     when {
                         tab == MainTab.SETTINGS -> SettingsTab(viewModel, navController, padding)
                         tab.kind != null ->

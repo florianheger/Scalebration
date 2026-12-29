@@ -6,12 +6,7 @@
     <string name="brews">Bezüge</string>
     <string name="coffees">Bohnen</string>
     <string name="methods">Brühmethoden</string>
-    <string name="methods_short">Methoden</string>
     <string name="grinders">Mühlen</string>
-    <string name="add_brew">Brühung</string>
-    <string name="add_coffee">Bohne</string>
-    <string name="add_method">Methode</string>
-    <string name="add_grinder">Mühle</string>
     <string name="no_brews">Noch keine Bezüge</string>
     <string name="no_coffees">Noch keine Bohnen</string>
     <string name="no_methods">Noch keine Brühmethoden</string>
