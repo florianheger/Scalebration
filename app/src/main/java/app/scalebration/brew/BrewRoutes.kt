@@ -14,7 +14,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
-import app.scalebration.ListTab
+import app.scalebration.MainTab
 import app.scalebration.SubScreen
 import app.scalebration.closeScreen
 import app.scalebration.closeToStart
@@ -171,7 +171,7 @@ private fun Brewing(viewModel: BrewViewModel, entriesViewModel: EntriesViewModel
         onNext = { brewId ->
             if (navController.currentDestination?.route == BREW_ROUTE) {
                 // There is no way back to the brew screen, which would wait for the next shot.
-                navController.navigate("rating/$brewId") { popUpTo(ListTab.BREWS.name) }
+                navController.navigate("rating/$brewId") { popUpTo(MainTab.BREWS.name) }
             }
         },
     )

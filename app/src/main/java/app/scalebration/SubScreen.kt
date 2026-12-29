@@ -15,7 +15,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 
-/** A screen outside the four lists: no bottom menu, but a way back. */
+/** A screen outside the main ones: no floating menu, but a way back. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SubScreen(

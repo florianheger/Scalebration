@@ -1,11 +1,23 @@
 package app.scalebration
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -39,9 +51,10 @@ import app.scalebration.entries.openArchive
 import app.scalebration.entries.openEntry
 import app.scalebration.settings.SettingsScreen
 
-/** Routes of the screens outside the bottom menu. The lists use the names of [ListTab]. */
+private const val FADE_MS = 200
+
+/** Routes of the screens outside the floating menu, which uses the names of [MainTab]. */
 private object Route {
-    const val SETTINGS = "settings"
     const val RECORDING = "recording"
 }
 
@@ -55,49 +68,82 @@ fun AppScreen(viewModel: BrewViewModel, entriesViewModel: EntriesViewModel, brew
     }
     KeepScreenOn(viewModel)
 
-    NavHost(navController, startDestination = ListTab.BREWS.name) {
-        ListTab.entries.forEach { tab ->
+    // Remembered, so that the menu can fade out unchanged when another screen opens.
+    val tab = MainTab.entries.find { it.name == route }
+    var lastTab by rememberSaveable { mutableStateOf(MainTab.BREWS) }
+    if (tab != null) lastTab = tab
+
+    Box {
+        Screens(navController, viewModel, entriesViewModel, brewsViewModel)
+        AnimatedVisibility(
+            visible = tab != null,
+            enter = fadeIn() + slideInVertically { it },
+            exit = fadeOut() + slideOutVertically { it },
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
+            FloatingMenu(
+                selected = lastTab,
+                onSelect = navController::openTab,
+                modifier = Modifier.navigationBarsPadding().padding(FloatingMenuMargin),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Screens(
+    navController: NavHostController,
+    viewModel: BrewViewModel,
+    entriesViewModel: EntriesViewModel,
+    brewsViewModel: BrewsViewModel,
+) {
+    NavHost(
+        navController,
+        startDestination = MainTab.BREWS.name,
+        enterTransition = { fadeIn(tween(FADE_MS)) },
+        exitTransition = { fadeOut(tween(FADE_MS)) },
+    ) {
+        MainTab.entries.forEach { tab ->
             composable(tab.name) {
-                ListScreen(
+                MainScreen(
                     tab = tab,
-                    onSelectTab = navController::openTab,
-                    onSettings = { navController.open(Route.SETTINGS) },
                     onAdd = {
                         if (tab.kind == null) navController.openNewBrew() else navController.addEntry(tab.kind)
                     },
                 ) { padding ->
-                    if (tab.kind == null) {
-                        WithData(entriesViewModel, brewsViewModel) { entries, brews ->
+                    when {
+                        tab == MainTab.SETTINGS -> SettingsTab(viewModel, navController, padding)
+                        tab.kind != null ->
+                            ActiveEntries(tab.kind, entriesViewModel, brewsViewModel, navController, padding)
+                        else -> WithData(entriesViewModel, brewsViewModel) { entries, brews ->
                             BrewList(brews, entries, onOpen = { navController.openBrew(it.id) }, contentPadding = padding)
                         }
-                    } else {
-                        ActiveEntries(tab.kind, entriesViewModel, brewsViewModel, navController, padding)
                     }
                 }
             }
         }
         entryScreens(navController, entriesViewModel, brewsViewModel)
         brewScreens(navController, viewModel, entriesViewModel, brewsViewModel)
-        composable(Route.SETTINGS) {
-            SubScreen(stringResource(R.string.settings), onBack = { navController.closeScreen(Route.SETTINGS) }) { insets ->
-                val settings by viewModel.settings.collectAsStateWithLifecycle()
-                val scale by viewModel.scale.state.collectAsStateWithLifecycle()
-                SettingsScreen(
-                    settings = settings,
-                    onChange = viewModel::changeSettings,
-                    scale = scale,
-                    onConnectScale = viewModel::connectScale,
-                    onDisconnectScale = viewModel::disconnectScale,
-                    onRecordVibration = { navController.open(Route.RECORDING) },
-                    backup = { BackupSection(hiltViewModel<BackupViewModel>().manager) },
-                    modifier = Modifier.padding(insets),
-                )
-            }
-        }
         composable(Route.RECORDING) {
             RecordingScreen(viewModel, onBack = { navController.closeScreen(Route.RECORDING) })
         }
     }
+}
+
+@Composable
+private fun SettingsTab(viewModel: BrewViewModel, navController: NavHostController, contentPadding: PaddingValues) {
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val scale by viewModel.scale.state.collectAsStateWithLifecycle()
+    SettingsScreen(
+        settings = settings,
+        onChange = viewModel::changeSettings,
+        scale = scale,
+        onConnectScale = viewModel::connectScale,
+        onDisconnectScale = viewModel::disconnectScale,
+        onRecordVibration = { navController.open(Route.RECORDING) },
+        backup = { BackupSection(hiltViewModel<BackupViewModel>().manager) },
+        contentPadding = contentPadding,
+    )
 }
 
 @Composable
@@ -128,7 +174,7 @@ private fun sensorUse(route: String): SensorUse = when (route) {
 
 fun NavHostController.open(route: String) = navigate(route) { launchSingleTop = true }
 
-private fun NavHostController.openTab(tab: ListTab) = navigate(tab.name) {
+private fun NavHostController.openTab(tab: MainTab) = navigate(tab.name) {
     popUpTo(graph.findStartDestination().id) { saveState = true }
     launchSingleTop = true
     restoreState = true
@@ -140,7 +186,7 @@ fun NavHostController.closeScreen(route: String): Boolean =
 
 /** Goes back to the list of brews; does nothing if [route] is already closing. */
 fun NavHostController.closeToStart(route: String) {
-    if (currentDestination?.route == route) popBackStack(ListTab.BREWS.name, inclusive = false)
+    if (currentDestination?.route == route) popBackStack(MainTab.BREWS.name, inclusive = false)
 }
 
 /** The sensor only works while the screen is on, so it must also stay on while waiting for the pump. */

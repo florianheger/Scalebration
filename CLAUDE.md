@@ -52,4 +52,4 @@ Protocol: <https://github.com/BooKooCode/OpenSource/blob/main/bookoo_mini_scale/
 
 The emulator's accelerometer is limited to 100 Hz and there is no scale, so a shot cannot be simulated with the real build. Never put fake parts into this project: copy it to a temporary folder, set `PumpDetector.Config.frequencyHz = 5.0` there, let `ScaleModule` provide a fake `Scale`, and build the copy. Then toggle `adb emu sensor set acceleration` every 100 ms.
 
-`uiautomator dump` reports `[0,0][0,0]` for everything in the lowest strip of the screen, such as the bottom menu. Tap those by position.
+`uiautomator dump` reports `[0,0][0,0]` for everything in the lowest strip of the screen, such as the floating menu. Tap those by position.
