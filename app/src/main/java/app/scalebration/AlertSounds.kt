@@ -21,7 +21,7 @@ class AlertSounds {
             // One long beep
             ShotAlert.WEIGHT_PASSED_TIME -> tones?.startTone(ToneGenerator.TONE_CDMA_ONE_MIN_BEEP, 400)
             // Three short, higher beeps
-            ShotAlert.TARGET_REACHED -> tones?.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 750)
+            ShotAlert.TARGET_CLOSE -> tones?.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 750)
         }
     }
 

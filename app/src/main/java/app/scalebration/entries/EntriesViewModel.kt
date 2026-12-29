@@ -19,17 +19,29 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** All coffees, methods and grinders, including archived ones. */
+/** All coffees, methods and grinders, including archived ones, each sorted with [EntryOrder]. */
+class Entries(val coffees: List<Coffee>, val methods: List<Method>, val grinders: List<Grinder>) {
+    fun of(kind: EntryKind): List<Entry> = when (kind) {
+        EntryKind.COFFEE -> coffees
+        EntryKind.METHOD -> methods
+        EntryKind.GRINDER -> grinders
+    }
+
+    fun coffee(id: Long?): Coffee? = coffees.find { it.id == id }
+    fun method(id: Long?): Method? = methods.find { it.id == id }
+    fun grinder(id: Long?): Grinder? = grinders.find { it.id == id }
+}
+
 @HiltViewModel
 class EntriesViewModel @Inject constructor(private val dao: EntryDao) : ViewModel() {
 
     /** Null until the database has been read. */
-    val entries: StateFlow<Map<EntryKind, List<Entry>>?> =
+    val entries: StateFlow<Entries?> =
         combine(dao.coffees(), dao.methods(), dao.grinders()) { coffees, methods, grinders ->
-            mapOf(
-                EntryKind.COFFEE to coffees.sortedWith(EntryOrder),
-                EntryKind.METHOD to methods.sortedWith(EntryOrder),
-                EntryKind.GRINDER to grinders.sortedWith(EntryOrder),
+            Entries(
+                coffees = coffees.sortedWith(EntryOrder),
+                methods = methods.sortedWith(EntryOrder),
+                grinders = grinders.sortedWith(EntryOrder),
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 

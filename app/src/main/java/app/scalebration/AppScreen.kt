@@ -1,17 +1,10 @@
 package app.scalebration
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -22,6 +15,12 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import app.scalebration.brew.BREW_ROUTE
+import app.scalebration.brew.BrewViewModel
+import app.scalebration.brew.BrewsViewModel
+import app.scalebration.brew.SensorUse
+import app.scalebration.brew.brewScreens
+import app.scalebration.brew.openNewBrew
 import app.scalebration.data.EntryKind
 import app.scalebration.entries.EntriesViewModel
 import app.scalebration.entries.EntryList
@@ -30,17 +29,15 @@ import app.scalebration.entries.emptyText
 import app.scalebration.entries.entryScreens
 import app.scalebration.entries.openArchive
 import app.scalebration.entries.openEntry
-import app.scalebration.timer.TimerPhase
 
 /** Routes of the screens outside the bottom menu. The lists use the names of [ListTab]. */
 private object Route {
-    const val BREW = "brew"
     const val SETTINGS = "settings"
     const val RECORDING = "recording"
 }
 
 @Composable
-fun AppScreen(viewModel: RecorderViewModel, entriesViewModel: EntriesViewModel) {
+fun AppScreen(viewModel: BrewViewModel, entriesViewModel: EntriesViewModel, brewsViewModel: BrewsViewModel) {
     val navController = rememberNavController()
     val route = navController.currentBackStackEntryAsState().value?.destination?.route
     LaunchedEffect(route) {
@@ -57,7 +54,7 @@ fun AppScreen(viewModel: RecorderViewModel, entriesViewModel: EntriesViewModel) 
                     onSelectTab = navController::openTab,
                     onSettings = { navController.open(Route.SETTINGS) },
                     onAdd = {
-                        if (tab.kind == null) navController.open(Route.BREW) else navController.addEntry(tab.kind)
+                        if (tab.kind == null) navController.openNewBrew() else navController.addEntry(tab.kind)
                     },
                 ) {
                     if (tab.kind == null) {
@@ -68,8 +65,8 @@ fun AppScreen(viewModel: RecorderViewModel, entriesViewModel: EntriesViewModel) 
                 }
             }
         }
-        entryScreens(navController, entriesViewModel)
-        composable(Route.BREW) { BrewScreen(viewModel, onClose = { navController.closeScreen(Route.BREW) }) }
+        entryScreens(navController, entriesViewModel, brewsViewModel)
+        brewScreens(navController, viewModel, entriesViewModel, brewsViewModel)
         composable(Route.SETTINGS) {
             SubScreen(stringResource(R.string.settings), onBack = { navController.closeScreen(Route.SETTINGS) }) { insets ->
                 SettingsScreen(
@@ -87,7 +84,7 @@ fun AppScreen(viewModel: RecorderViewModel, entriesViewModel: EntriesViewModel) 
 @Composable
 private fun ActiveEntries(kind: EntryKind, viewModel: EntriesViewModel, navController: NavHostController) {
     val entries by viewModel.entries.collectAsStateWithLifecycle()
-    val (archived, active) = (entries ?: return).getValue(kind).partition { it.isArchived }
+    val (archived, active) = (entries ?: return).of(kind).partition { it.isArchived }
     EntryList(
         entries = active,
         emptyText = stringResource(kind.emptyText),
@@ -98,7 +95,7 @@ private fun ActiveEntries(kind: EntryKind, viewModel: EntriesViewModel, navContr
 }
 
 private fun sensorUse(route: String): SensorUse = when (route) {
-    Route.BREW -> SensorUse.TIMER
+    BREW_ROUTE -> SensorUse.SHOT
     Route.RECORDING -> SensorUse.RECORDING
     else -> SensorUse.NONE
 }
@@ -115,16 +112,21 @@ private fun NavHostController.openTab(tab: ListTab) = navigate(tab.name) {
 fun NavHostController.closeScreen(route: String): Boolean =
     currentDestination?.route == route && popBackStack()
 
+/** Goes back to the list of brews; does nothing if [route] is already closing. */
+fun NavHostController.closeToStart(route: String) {
+    if (currentDestination?.route == route) popBackStack(ListTab.BREWS.name, inclusive = false)
+}
+
 /** The sensor only works while the screen is on, so it must also stay on while waiting for the pump. */
 @Composable
-private fun KeepScreenOn(viewModel: RecorderViewModel) {
+private fun KeepScreenOn(viewModel: BrewViewModel) {
     val use by viewModel.sensorUse.collectAsStateWithLifecycle()
-    val recorder by viewModel.state.collectAsStateWithLifecycle()
-    val timer by viewModel.timer.collectAsStateWithLifecycle()
+    val recording by viewModel.recording.collectAsStateWithLifecycle()
+    val shot by viewModel.shot.collectAsStateWithLifecycle()
     val keepScreenOn = when (use) {
         SensorUse.NONE -> false
-        SensorUse.TIMER -> timer.phase != TimerPhase.STOPPED
-        SensorUse.RECORDING -> recorder.isRecording
+        SensorUse.SHOT -> !shot.isFinished
+        SensorUse.RECORDING -> recording.isRecording
     }
     val view = LocalView.current
     DisposableEffect(view, keepScreenOn) {
@@ -134,60 +136,8 @@ private fun KeepScreenOn(viewModel: RecorderViewModel) {
 }
 
 @Composable
-private fun BrewScreen(viewModel: RecorderViewModel, onClose: () -> Unit) {
-    val recorder by viewModel.state.collectAsStateWithLifecycle()
-    val timer by viewModel.timer.collectAsStateWithLifecycle()
-    val alertTimes by viewModel.alertTimes.collectAsStateWithLifecycle()
-    val scale by viewModel.scale.state.collectAsStateWithLifecycle()
-
-    val isRunning = timer.phase == TimerPhase.RUNNING
-    var asksToLeave by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = isRunning) { asksToLeave = true }
-    if (asksToLeave) {
-        LeaveDialog(
-            onLeave = {
-                asksToLeave = false
-                onClose()
-            },
-            onStay = { asksToLeave = false },
-        )
-    }
-
-    SubScreen(
-        title = stringResource(R.string.timer_new),
-        onBack = { if (isRunning) asksToLeave = true else onClose() },
-        icon = R.drawable.ic_close,
-        iconLabel = R.string.close,
-        bottomBar = { ScaleBar(scale, showWeight = false, viewModel.scale::start, viewModel.scale::tare) },
-    ) { insets ->
-        TimerScreen(
-            timer = timer,
-            scale = scale,
-            alertTimes = alertTimes,
-            error = recorder.error,
-            onStart = viewModel::timerStart,
-            onStop = viewModel::timerStop,
-            onResume = viewModel::timerResume,
-            onNew = viewModel::timerNew,
-            modifier = Modifier.padding(insets),
-        )
-    }
-}
-
-@Composable
-private fun LeaveDialog(onLeave: () -> Unit, onStay: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onStay,
-        title = { Text(stringResource(R.string.leave_title)) },
-        text = { Text(stringResource(R.string.leave_text)) },
-        confirmButton = { TextButton(onLeave) { Text(stringResource(R.string.leave_confirm)) } },
-        dismissButton = { TextButton(onStay) { Text(stringResource(R.string.leave_cancel)) } },
-    )
-}
-
-@Composable
-private fun RecordingScreen(viewModel: RecorderViewModel, onBack: () -> Unit) {
-    val recorder by viewModel.state.collectAsStateWithLifecycle()
+private fun RecordingScreen(viewModel: BrewViewModel, onBack: () -> Unit) {
+    val recording by viewModel.recording.collectAsStateWithLifecycle()
     val scale by viewModel.scale.state.collectAsStateWithLifecycle()
     SubScreen(
         title = stringResource(R.string.title),
@@ -195,7 +145,7 @@ private fun RecordingScreen(viewModel: RecorderViewModel, onBack: () -> Unit) {
         bottomBar = { ScaleBar(scale, showWeight = true, viewModel.scale::start, viewModel.scale::tare) },
     ) { insets ->
         RecorderScreen(
-            state = recorder,
+            state = recording,
             onStart = viewModel::startRecording,
             onStop = viewModel::stopRecording,
             modifier = Modifier.padding(insets),

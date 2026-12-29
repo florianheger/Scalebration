@@ -15,18 +15,13 @@ New machine: JDK 21, Android SDK with `platforms;android-37.0` and `build-tools;
 
 ## Current state
 
-`requirements.md` is up to date with all decisions, and its design link shows the screens. Steps 2 and 3 of section 10 (navigation; coffees, methods and grinders) are done. The code still differs from the requirements:
+`requirements.md` is up to date with all decisions, and its design link shows the screens. Steps 2 to 4 of section 10 are done. The code still differs from the requirements:
 
-- Brews are not stored, so their list is always empty, and coffees, methods and grinders show no statistics, stock or latest brews.
-- Coffees, methods and grinders can always be deleted. As soon as brews are stored, only unused ones may be.
-- `Coffee.previousBagId` is saved but not used yet. It is meant for carrying values over to a new bag.
-- Entries have a symbol, but no image yet.
-- "+ Brühung" opens the prototype's timer directly, without preparation or rating. After a shot it waits for "Neue Brühung" or for closing the screen.
-- The settings contain only the vibration recording.
-- After the stop, the weight just keeps updating; the settled weight is not detected.
-- The target alert comes at a fixed 34 g (`ShotAlerts.TARGET_GRAMS`), without target weight or offset.
+- Brews are stored, but the list of brews is empty, and there is no rating, diagram, "Wiederholen" or statistics.
+- The offset of the target alert is fixed (`BrewViewModel.TARGET_OFFSET_GRAMS`), and the sounds can't be switched off.
 - The scale connects to the first device named `BOOKOO…`, without a way to disconnect.
 - Every shot is saved as a vibration CSV, without a switch.
+- Entries have a symbol, but no image yet. There is no backup.
 
 Update this section after each step.
 

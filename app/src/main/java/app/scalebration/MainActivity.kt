@@ -8,14 +8,17 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import app.scalebration.brew.BrewViewModel
+import app.scalebration.brew.BrewsViewModel
 import app.scalebration.entries.EntriesViewModel
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
-    private val viewModel: RecorderViewModel by viewModels()
+    private val viewModel: BrewViewModel by viewModels()
     private val entriesViewModel: EntriesViewModel by viewModels()
+    private val brewsViewModel: BrewsViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -25,7 +28,7 @@ class MainActivity : ComponentActivity() {
         volumeControlStream = AudioManager.STREAM_MUSIC // Volume keys set the alert volume.
         setContent {
             ScalebrationTheme {
-                AppScreen(viewModel, entriesViewModel)
+                AppScreen(viewModel, entriesViewModel, brewsViewModel)
             }
         }
     }

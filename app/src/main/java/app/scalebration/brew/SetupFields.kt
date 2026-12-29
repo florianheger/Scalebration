@@ -1,0 +1,93 @@
+package app.scalebration.brew
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.scalebration.R
+import app.scalebration.data.EntryKind
+import app.scalebration.entries.Entries
+import app.scalebration.entries.Field
+import app.scalebration.entries.NumberField
+import app.scalebration.entries.label
+
+/** The fields that describe how a brew is made. */
+@Composable
+fun SetupFields(draft: SetupDraft, entries: Entries, onChange: (SetupDraft) -> Unit, onPick: (EntryKind) -> Unit) {
+    val coffee = entries.coffee(draft.coffeeId)
+    val method = entries.method(draft.methodId)
+    Picker(R.string.coffee, coffee?.name, coffee?.roastery) { onPick(EntryKind.COFFEE) }
+    NumberField(
+        R.string.dose,
+        "g",
+        draft.dose,
+        // An empty field is not wrong yet; the button below stays disabled.
+        isValid = draft.dose.isBlank() || draft.isDoseValid,
+        R.string.dose_error,
+    ) { onChange(draft.copy(dose = it)) }
+    Picker(R.string.grinder, entries.grinder(draft.grinderId)?.name) { onPick(EntryKind.GRINDER) }
+    Field(R.string.grind_setting, draft.grindSetting) { onChange(draft.copy(grindSetting = it)) }
+    Picker(R.string.method, method?.name, method?.let { stringResource(it.type.label) }) { onPick(EntryKind.METHOD) }
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        NumberField(
+            R.string.temperature,
+            "°C",
+            draft.celsius,
+            draft.isCelsiusValid,
+            R.string.celsius_error,
+            Modifier.weight(1f),
+        ) { onChange(draft.copy(celsius = it)) }
+        NumberField(
+            R.string.target_weight,
+            "g",
+            draft.target,
+            draft.isTargetValid,
+            R.string.target_error,
+            Modifier.weight(1f),
+        ) { onChange(draft.copy(target = it)) }
+    }
+}
+
+@Composable
+private fun Picker(label: Int, name: String?, detail: String? = null, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    OutlinedButton(
+        onClick = onClick,
+        shape = RoundedCornerShape(4.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
+    ) {
+        Text(
+            stringResource(label),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.onSurfaceVariant,
+        )
+        Row(
+            Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                listOfNotNull(name ?: stringResource(R.string.please_select), detail?.ifEmpty { null })
+                    .joinToString(" · "),
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (name != null) colors.onSurface else colors.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Icon(painterResource(R.drawable.ic_next), contentDescription = null, tint = colors.onSurfaceVariant)
+        }
+    }
+}

@@ -39,10 +39,11 @@ fun EntryDetailScreen(
     onEdit: () -> Unit,
     onNewBag: () -> Unit,
     onArchive: (Boolean) -> Unit,
-    onDelete: () -> Unit,
+    /** Null if the entry is used in a brew. */
+    onDelete: (() -> Unit)?,
 ) {
     var asksToDelete by rememberSaveable { mutableStateOf(false) }
-    if (asksToDelete) {
+    if (asksToDelete && onDelete != null) {
         DeleteDialog(
             name = entry.name,
             onDelete = {
@@ -87,11 +88,13 @@ fun EntryDetailScreen(
                 OutlinedButton({ onArchive(!entry.isArchived) }, WideButton) {
                     Text(stringResource(if (entry.isArchived) R.string.restore else R.string.to_archive))
                 }
-                TextButton(
-                    onClick = { asksToDelete = true },
-                    modifier = WideButton,
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                ) { Text(stringResource(R.string.delete)) }
+                if (onDelete != null) {
+                    TextButton(
+                        onClick = { asksToDelete = true },
+                        modifier = WideButton,
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    ) { Text(stringResource(R.string.delete)) }
+                }
             }
         }
     }

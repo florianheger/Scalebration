@@ -195,7 +195,7 @@ Each step leaves a working app:
 1. Decisions written down (done)
 2. Theme and navigation; the existing timer and vibration recording stay usable (done)
 3. Database; coffees, methods and grinders with lists, forms, details, archive and symbols (done)
-4. Preparation and the espresso brew screen, including settled weight, brewing without a scale, and saving
+4. Preparation and the espresso brew screen, including settled weight, brewing without a scale, and saving (done)
 5. Live diagram and saved curves
 6. Rating, brew list and details, "Wiederholen", statistics
 7. Settings; images from files

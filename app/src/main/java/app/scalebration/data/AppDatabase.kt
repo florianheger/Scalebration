@@ -1,29 +1,38 @@
 package app.scalebration.data
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Delete
+import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
+import androidx.room.Update
 import androidx.room.Upsert
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import java.time.Instant
 import java.time.LocalDate
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 
 /** Every change of the tables needs a new version and a migration; the user's data must survive. */
-@Database(entities = [Coffee::class, Method::class, Grinder::class], version = 1)
+@Database(
+    entities = [Coffee::class, Method::class, Grinder::class, Brew::class],
+    version = 2,
+    autoMigrations = [AutoMigration(1, 2)],
+)
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun entryDao(): EntryDao
+    abstract fun brewDao(): BrewDao
 }
 
 @Dao
@@ -56,7 +65,29 @@ interface EntryDao {
     suspend fun delete(grinder: Grinder)
 }
 
+@Dao
+interface BrewDao {
+    /** Newest first. */
+    @Query("SELECT * FROM brews ORDER BY startedAt DESC, id DESC")
+    fun brews(): Flow<List<Brew>>
+
+    @Insert
+    suspend fun insert(brew: Brew): Long
+
+    @Update
+    suspend fun update(brew: Brew)
+
+    @Query("DELETE FROM brews WHERE id = :id")
+    suspend fun delete(id: Long)
+}
+
 class Converters {
+    @TypeConverter
+    fun toMillis(time: Instant): Long = time.toEpochMilli()
+
+    @TypeConverter
+    fun toInstant(millis: Long): Instant = Instant.ofEpochMilli(millis)
+
     @TypeConverter
     fun toEpochDay(date: LocalDate?): Long? = date?.toEpochDay()
 
@@ -74,4 +105,7 @@ object DatabaseModule {
 
     @Provides
     fun entryDao(database: AppDatabase): EntryDao = database.entryDao()
+
+    @Provides
+    fun brewDao(database: AppDatabase): BrewDao = database.brewDao()
 }

@@ -14,8 +14,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import app.scalebration.R
 import app.scalebration.SubScreen
+import app.scalebration.brew.BrewsViewModel
 import app.scalebration.closeScreen
 import app.scalebration.data.EntryKind
+import app.scalebration.data.uses
 import app.scalebration.data.withArchived
 import app.scalebration.open
 
@@ -34,7 +36,11 @@ private fun NavHostController.openForm(kind: EntryKind, id: Long, isNewBag: Bool
     open("edit/$kind/$id?isNewBag=$isNewBag")
 
 /** Details, form and archive of the coffees, methods and grinders. */
-fun NavGraphBuilder.entryScreens(navController: NavHostController, viewModel: EntriesViewModel) {
+fun NavGraphBuilder.entryScreens(
+    navController: NavHostController,
+    viewModel: EntriesViewModel,
+    brewsViewModel: BrewsViewModel,
+) {
     val kind = navArgument("kind") { type = NavType.StringType }
     val id = navArgument("id") { type = NavType.LongType }
     val isNewBag = navArgument("isNewBag") {
@@ -42,7 +48,7 @@ fun NavGraphBuilder.entryScreens(navController: NavHostController, viewModel: En
         defaultValue = false
     }
     composable(ARCHIVE, listOf(kind)) { Archive(it.kind, viewModel, navController) }
-    composable(DETAIL, listOf(kind, id)) { Detail(it.kind, it.entryId, viewModel, navController) }
+    composable(DETAIL, listOf(kind, id)) { Detail(it.kind, it.entryId, viewModel, brewsViewModel, navController) }
     composable(EDIT, listOf(kind, id, isNewBag)) {
         Form(it.kind, it.entryId, it.arguments!!.getBoolean("isNewBag"), viewModel, navController)
     }
@@ -56,7 +62,7 @@ private fun Archive(kind: EntryKind, viewModel: EntriesViewModel, navController:
     val entries by viewModel.entries.collectAsStateWithLifecycle()
     SubScreen(stringResource(R.string.archive), onBack = { navController.closeScreen(ARCHIVE) }) { insets ->
         EntryList(
-            entries = entries?.getValue(kind)?.filter { it.isArchived } ?: return@SubScreen,
+            entries = entries?.of(kind)?.filter { it.isArchived } ?: return@SubScreen,
             emptyText = stringResource(R.string.archive_empty),
             onOpen = { navController.openEntry(kind, it.id) },
             modifier = Modifier.padding(insets),
@@ -65,9 +71,17 @@ private fun Archive(kind: EntryKind, viewModel: EntriesViewModel, navController:
 }
 
 @Composable
-private fun Detail(kind: EntryKind, id: Long, viewModel: EntriesViewModel, navController: NavHostController) {
+private fun Detail(
+    kind: EntryKind,
+    id: Long,
+    viewModel: EntriesViewModel,
+    brewsViewModel: BrewsViewModel,
+    navController: NavHostController,
+) {
+    val allBrews by brewsViewModel.brews.collectAsStateWithLifecycle()
     val entries by viewModel.entries.collectAsStateWithLifecycle()
-    val entry = (entries ?: return).getValue(kind).find { it.id == id } ?: return
+    val entry = (entries ?: return).of(kind).find { it.id == id } ?: return
+    val brews = (allBrews ?: return).filter { it.uses(entry) }
     EntryDetailScreen(
         entry = entry,
         onBack = { navController.closeScreen(DETAIL) },
@@ -76,7 +90,11 @@ private fun Detail(kind: EntryKind, id: Long, viewModel: EntriesViewModel, navCo
         onArchive = { isArchived ->
             if (navController.closeScreen(DETAIL)) viewModel.save(entry.withArchived(isArchived))
         },
-        onDelete = { if (navController.closeScreen(DETAIL)) viewModel.delete(entry) },
+        onDelete = if (brews.isEmpty()) {
+            { if (navController.closeScreen(DETAIL)) viewModel.delete(entry) }
+        } else {
+            null
+        },
     )
 }
 
@@ -89,7 +107,7 @@ private fun Form(
     navController: NavHostController,
 ) {
     val entries by viewModel.entries.collectAsStateWithLifecycle()
-    val source = (entries ?: return).getValue(kind).find { it.id == id }
+    val source = (entries ?: return).of(kind).find { it.id == id }
     val initial = source?.let(EntryDraft::of) ?: EntryDraft.empty(kind)
     val isNew = source == null || isNewBag
     EntryEditScreen(

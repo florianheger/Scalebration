@@ -1,0 +1,277 @@
+package app.scalebration.brew
+
+import android.app.Application
+import android.os.SystemClock
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import app.scalebration.AlertSounds
+import app.scalebration.data.Brew
+import app.scalebration.data.BrewDao
+import app.scalebration.detection.PumpEvent
+import app.scalebration.recording.AccelerometerRecorder
+import app.scalebration.recording.RecordedActivity
+import app.scalebration.recording.RecorderState
+import app.scalebration.scale.Scale
+import app.scalebration.scale.ScaleStatus
+import app.scalebration.timer.EspressoTimer
+import app.scalebration.timer.ShotAlerts
+import app.scalebration.timer.TimerPhase
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Instant
+import javax.inject.Inject
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/** What the open screen needs the accelerometer for. */
+enum class SensorUse { NONE, SHOT, RECORDING }
+
+/** The shot on the brew screen. */
+data class ShotState(
+    val timer: EspressoTimer = EspressoTimer(),
+    val curve: List<CurvePoint> = emptyList(),
+    /** The timer has stopped and the weight no longer changes, or there is no weight. */
+    val isFinished: Boolean = false,
+    /** Null if the scale did not measure one. */
+    val finalGrams: Double? = null,
+    /** Set as soon as the brew is in the database. */
+    val brewId: Long? = null,
+)
+
+/**
+ * Drives the scale, the current shot and the plain recording; the last two use the same recorder.
+ * Everything here runs on the main thread.
+ */
+@HiltViewModel
+class BrewViewModel @Inject constructor(
+    application: Application,
+    val scale: Scale,
+    private val brewDao: BrewDao,
+) : AndroidViewModel(application) {
+
+    private val _sensorUse = MutableStateFlow(SensorUse.NONE)
+    val sensorUse: StateFlow<SensorUse> = _sensorUse.asStateFlow()
+
+    /** The prepared brew; null if nothing was prepared, also after Android has ended the app. */
+    private val _prepared = MutableStateFlow<Brew?>(null)
+    val prepared: StateFlow<Brew?> = _prepared.asStateFlow()
+
+    private val _shot = MutableStateFlow(ShotState())
+    val shot: StateFlow<ShotState> = _shot.asStateFlow()
+
+    private val recorder = AccelerometerRecorder(application) { event ->
+        viewModelScope.launch { onPumpEvent(event) }
+    }
+    val recording: StateFlow<RecorderState> = recorder.state
+
+    private val sounds = AlertSounds()
+    private var alerts = ShotAlerts(alertGrams = null)
+    private var weight = ShotWeight()
+    private var isVisible = false
+    private var weighing: Job? = null
+    private var endOfRecording: Job? = null
+
+    /** Keeps saving and deleting in the order they were asked for. */
+    private val database = Mutex()
+
+    fun prepare(brew: Brew) {
+        _prepared.value = brew
+    }
+
+    /** Called whenever another screen opens. Saves a running recording and forgets the shot. */
+    fun useSensorFor(use: SensorUse) {
+        if (use == _sensorUse.value) return
+        finishShot()
+        _sensorUse.value = use
+        reset()
+    }
+
+    fun startRecording(activity: RecordedActivity) = recorder.start(activity)
+
+    fun stopRecording() = recorder.stop()
+
+    fun start() {
+        val now = SystemClock.elapsedRealtimeNanos()
+        updateTimer { it.start(now) }
+    }
+
+    fun stop() {
+        val now = SystemClock.elapsedRealtimeNanos()
+        updateTimer { it.stop(now) }
+    }
+
+    fun resume() = updateTimer { it.resume() }
+
+    /** Doesn't wait any longer for the weight to settle. */
+    fun takeWeight() = finishShot()
+
+    /** The weight typed in when there was no scale. */
+    fun enterWeight(grams: Double?) {
+        if (!_shot.value.isFinished) return
+        _shot.update { it.copy(finalGrams = grams) }
+        save()
+    }
+
+    /** Deletes the shot and waits for the next one. */
+    fun discard() {
+        val shot = _shot.value
+        reset()
+        viewModelScope.launch {
+            database.withLock { savedIds.remove(shot.timer.startNs)?.let { brewDao.delete(it) } }
+        }
+    }
+
+    fun onAppVisible() {
+        isVisible = true
+        scale.start()
+        listenForPump()
+    }
+
+    /** Android withholds sensor data from background apps, so save now instead of leaving a gap. */
+    fun onAppHidden() {
+        isVisible = false
+        _shot.update { it.copy(timer = it.timer.detectionLost()) }
+        finishShot()
+        endOfRecording?.cancel()
+        recorder.stop()
+        scale.stop()
+    }
+
+    private fun reset() {
+        weighing?.cancel()
+        endOfRecording?.cancel()
+        recorder.clear()
+        _shot.value = ShotState()
+        listenForPump()
+    }
+
+    private fun listenForPump() {
+        val isWaiting = _sensorUse.value == SensorUse.SHOT && _shot.value.timer.phase == TimerPhase.LISTENING
+        if (isVisible && isWaiting) recorder.listen()
+    }
+
+    private fun onPumpEvent(event: PumpEvent) {
+        if (isVisible && _sensorUse.value == SensorUse.SHOT) updateTimer { it.onPumpEvent(event) }
+    }
+
+    private fun updateTimer(change: (EspressoTimer) -> EspressoTimer) {
+        val before = _shot.value.timer.phase
+        val timer = change(_shot.value.timer)
+        _shot.update { it.copy(timer = timer) }
+        if (before == timer.phase) return
+        endOfRecording?.cancel()
+        when {
+            before == TimerPhase.LISTENING -> onShotStarted()
+            timer.phase == TimerPhase.RUNNING -> {
+                weight.onTimerResumed()
+                _shot.update { it.copy(isFinished = false, finalGrams = null) }
+                weigh()
+            }
+            timer.phase == TimerPhase.STOPPED -> onShotStopped(timer)
+        }
+    }
+
+    private fun onShotStarted() {
+        alerts = ShotAlerts(_prepared.value?.targetGrams?.let { it - TARGET_OFFSET_GRAMS })
+        weight = ShotWeight()
+        scale.tare()
+        recorder.start(RecordedActivity.BREWING)
+        weigh()
+    }
+
+    private fun onShotStopped(timer: EspressoTimer) {
+        weight.onTimerStopped((timer.endNs - timer.startNs) / NS_PER_MS)
+        save()
+        // Keeps what follows a wrong stop, but not the minutes until the next shot.
+        endOfRecording = viewModelScope.launch {
+            delay(RECORDING_AFTER_STOP_MS)
+            recorder.stop()
+        }
+    }
+
+    /** Reads the scale regularly, because it reports nothing new while the weight stays the same. */
+    private fun weigh() {
+        weighing?.cancel()
+        weighing = viewModelScope.launch {
+            while (true) {
+                readScale()
+                delay(WEIGHING_INTERVAL_MS)
+            }
+        }
+    }
+
+    private fun readScale() {
+        val timer = _shot.value.timer
+        val isRunning = timer.phase == TimerPhase.RUNNING
+        val state = scale.state.value
+        val grams = state.weightGrams.takeIf { state.status == ScaleStatus.CONNECTED }
+        if (grams != null) {
+            val now = SystemClock.elapsedRealtimeNanos()
+            val point = CurvePoint((now - timer.startNs) / NS_PER_MS, grams, state.flowGramsPerSecond ?: 0.0)
+            if (weight.add(point)) {
+                alerts.onWeight(timer.elapsedNs(now) / 1e9, grams, isRunning).forEach(sounds::play)
+            }
+            _shot.update { it.copy(curve = weight.curve) }
+        }
+        // Without a weight there is nothing to wait for.
+        val isDone = weight.finalGrams != null || grams == null || weight.curve.isEmpty()
+        if (!isRunning && isDone) finishShot()
+    }
+
+    /** Fixes the final weight of a stopped shot. */
+    private fun finishShot() {
+        val shot = _shot.value
+        if (shot.timer.phase != TimerPhase.STOPPED || shot.isFinished) return
+        weighing?.cancel()
+        weight.takeLast()
+        _shot.update { it.copy(curve = weight.curve, isFinished = true, finalGrams = weight.finalGrams) }
+        save()
+    }
+
+    /** Saves the stopped shot, or updates it if it has been saved before. */
+    private fun save() {
+        val shot = _shot.value
+        val brew = (_prepared.value ?: return).copy(
+            startedAt = Instant.now().minusNanos(SystemClock.elapsedRealtimeNanos() - shot.timer.startNs),
+            durationMs = (shot.timer.endNs - shot.timer.startNs) / NS_PER_MS,
+            finalGrams = if (shot.isFinished) shot.finalGrams else weight.lastGrams,
+        )
+        viewModelScope.launch {
+            database.withLock {
+                val id = savedIds[shot.timer.startNs]
+                if (id == null) {
+                    savedIds[shot.timer.startNs] = brewDao.insert(brew)
+                } else {
+                    brewDao.update(brew.copy(id = id))
+                }
+                _shot.update {
+                    if (it.timer.startNs == shot.timer.startNs) it.copy(brewId = savedIds[shot.timer.startNs]) else it
+                }
+            }
+        }
+    }
+
+    /** The database ids of the shots, by their start time. */
+    private val savedIds = mutableMapOf<Long, Long>()
+
+    override fun onCleared() {
+        recorder.release()
+        scale.stop()
+        sounds.release()
+    }
+
+    private companion object {
+        const val NS_PER_MS = 1_000_000L
+        const val RECORDING_AFTER_STOP_MS = 10_000L
+        const val WEIGHING_INTERVAL_MS = 100L
+
+        /** How long before the target weight the alert comes; coffee keeps flowing after the stop. */
+        const val TARGET_OFFSET_GRAMS = 2.0
+    }
+}

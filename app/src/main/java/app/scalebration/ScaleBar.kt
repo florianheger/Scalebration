@@ -22,10 +22,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.scalebration.brew.formatTenths
 import app.scalebration.scale.BookooScale
 import app.scalebration.scale.ScaleState
 import app.scalebration.scale.ScaleStatus
-import kotlin.math.roundToInt
 
 /**
  * Shows the scale's state at the bottom of the screen, and the weight if [showWeight] is set.
@@ -58,7 +58,7 @@ fun ScaleBar(state: ScaleState, showWeight: Boolean, onPermissionGranted: () -> 
             val weight = state.weightGrams.takeIf { showWeight }
             if (weight != null) {
                 Text(
-                    stringResource(R.string.scale_weight, roundToTenths(weight)),
+                    stringResource(R.string.scale_weight, formatTenths(weight)),
                     style = MaterialTheme.typography.displaySmall,
                     modifier = Modifier.weight(1f),
                 )
@@ -77,9 +77,6 @@ fun ScaleBar(state: ScaleState, showWeight: Boolean, onPermissionGranted: () -> 
         }
     }
 }
-
-/** Rounds before formatting, which would otherwise turn -0.04 into "-0.0". */
-fun roundToTenths(value: Double): Double = (value * 10).roundToInt() / 10.0
 
 private val ScaleStatus.message: Int
     get() = when (this) {
