@@ -15,7 +15,10 @@ import app.scalebration.recording.RecordedActivity
 import app.scalebration.recording.RecorderState
 import app.scalebration.scale.Scale
 import app.scalebration.scale.ScaleStatus
+import app.scalebration.settings.Settings
+import app.scalebration.settings.SettingsStore
 import app.scalebration.timer.EspressoTimer
+import app.scalebration.timer.ShotAlert
 import app.scalebration.timer.ShotAlerts
 import app.scalebration.timer.TimerPhase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -55,6 +58,7 @@ class BrewViewModel @Inject constructor(
     application: Application,
     val scale: Scale,
     private val brewDao: BrewDao,
+    private val settingsStore: SettingsStore,
 ) : AndroidViewModel(application) {
 
     private val _sensorUse = MutableStateFlow(SensorUse.NONE)
@@ -71,6 +75,8 @@ class BrewViewModel @Inject constructor(
         viewModelScope.launch { onPumpEvent(event) }
     }
     val recording: StateFlow<RecorderState> = recorder.state
+
+    val settings: StateFlow<Settings> = settingsStore.settings
 
     private val sounds = AlertSounds()
     private var alerts = ShotAlerts(alertGrams = null)
@@ -92,6 +98,18 @@ class BrewViewModel @Inject constructor(
         finishShot()
         _sensorUse.value = use
         reset()
+    }
+
+    fun changeSettings(change: (Settings) -> Settings) = settingsStore.update(change)
+
+    fun connectScale() {
+        settingsStore.update { it.copy(usesScale = true) }
+        scale.start()
+    }
+
+    fun disconnectScale() {
+        settingsStore.update { it.copy(usesScale = false) }
+        scale.stop()
     }
 
     fun startRecording(activity: RecordedActivity) = recorder.start(activity)
@@ -131,7 +149,7 @@ class BrewViewModel @Inject constructor(
 
     fun onAppVisible() {
         isVisible = true
-        scale.start()
+        if (settings.value.usesScale) scale.start()
         listenForPump()
     }
 
@@ -180,10 +198,10 @@ class BrewViewModel @Inject constructor(
     }
 
     private fun onShotStarted() {
-        alerts = ShotAlerts(_prepared.value?.targetGrams?.let { it - TARGET_OFFSET_GRAMS })
+        alerts = ShotAlerts(_prepared.value?.let(::alertGrams))
         weight = ShotWeight()
         scale.tare()
-        recorder.start(RecordedActivity.BREWING)
+        if (settings.value.recordsShots) recorder.start(RecordedActivity.BREWING)
         weigh()
     }
 
@@ -217,7 +235,7 @@ class BrewViewModel @Inject constructor(
             val now = SystemClock.elapsedRealtimeNanos()
             val point = CurvePoint((now - timer.startNs) / NS_PER_MS, grams, state.flowGramsPerSecond ?: 0.0)
             if (weight.add(point)) {
-                alerts.onWeight(timer.elapsedNs(now) / 1e9, grams, isRunning).forEach(sounds::play)
+                alerts.onWeight(timer.elapsedNs(now) / 1e9, grams, isRunning).filter(::isWanted).forEach(sounds::play)
             }
             _shot.update { it.copy(curve = weight.curve) }
         }
@@ -225,6 +243,15 @@ class BrewViewModel @Inject constructor(
         val isDone = weight.finalGrams != null || grams == null || weight.curve.isEmpty()
         if (!isRunning && isDone) finishShot()
     }
+
+    private fun isWanted(alert: ShotAlert) = when (alert) {
+        ShotAlert.WEIGHT_PASSED_TIME -> settings.value.beepsWhenWeightPassesTime
+        ShotAlert.TARGET_CLOSE -> settings.value.beepsBeforeTarget
+    }
+
+    /** The weight at which the beep before the target comes, or null if there is none. */
+    fun alertGrams(brew: Brew): Double? =
+        brew.targetGrams?.takeIf { settings.value.beepsBeforeTarget }?.let { it - settings.value.targetOffsetGrams }
 
     /** Fixes the final weight of a stopped shot. */
     private fun finishShot() {
@@ -271,12 +298,9 @@ class BrewViewModel @Inject constructor(
         sounds.release()
     }
 
-    companion object {
-        private const val NS_PER_MS = 1_000_000L
-        private const val RECORDING_AFTER_STOP_MS = 10_000L
-        private const val WEIGHING_INTERVAL_MS = 100L
-
-        /** How long before the target weight the alert comes; coffee keeps flowing after the stop. */
-        const val TARGET_OFFSET_GRAMS = 2.0
+    private companion object {
+        const val NS_PER_MS = 1_000_000L
+        const val RECORDING_AFTER_STOP_MS = 10_000L
+        const val WEIGHING_INTERVAL_MS = 100L
     }
 }

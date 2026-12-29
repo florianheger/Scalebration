@@ -1,6 +1,8 @@
 package app.scalebration.entries
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,6 +17,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
@@ -26,6 +29,7 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -39,6 +43,7 @@ import app.scalebration.data.MethodType
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+import kotlinx.coroutines.launch
 
 /** The form for a new or changed entry; starts with [initial]. */
 @Composable
@@ -57,7 +62,7 @@ fun EntryEditScreen(
             initial = draft.symbol,
             onBack = { picksSymbol = false },
             onPick = {
-                draft = draft.copy(symbol = it)
+                draft = draft.copy(symbol = it, image = null)
                 picksSymbol = false
             },
         )
@@ -74,15 +79,12 @@ fun EntryEditScreen(
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                SymbolTile(draft.symbol, 80.dp)
-                OutlinedButton({ picksSymbol = true }, Modifier.weight(1f).heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.pick_symbol))
-                }
-            }
+            ImageAndSymbol(
+                draft,
+                onPickSymbol = { picksSymbol = true },
+                // The draft may have changed while the image was copied.
+                onImage = { draft = draft.copy(image = it) },
+            )
             Field(R.string.name, draft.name) { draft = draft.copy(name = it) }
             when (kind) {
                 EntryKind.COFFEE -> CoffeeFields(draft) { draft = it }
@@ -97,6 +99,34 @@ fun EntryEditScreen(
             ) { Text(stringResource(R.string.save)) }
         }
     }
+}
+
+@Composable
+private fun ImageAndSymbol(draft: EntryDraft, onPickSymbol: () -> Unit, onImage: (String) -> Unit) {
+    val images = LocalImageStore.current
+    val scope = rememberCoroutineScope()
+    var hasFailed by rememberSaveable { mutableStateOf(false) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val name = images.import(uri)
+                hasFailed = name == null
+                name?.let(onImage)
+            }
+        }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        EntryTile(draft.symbol, draft.image, 88.dp)
+        Column(Modifier.weight(1f)) {
+            FilledTonalButton({ picker.launch(arrayOf("image/*")) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.pick_image))
+            }
+            OutlinedButton(onPickSymbol, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.pick_symbol))
+            }
+        }
+    }
+    if (hasFailed) Text(stringResource(R.string.image_error), color = MaterialTheme.colorScheme.error)
 }
 
 @Composable

@@ -16,6 +16,8 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -33,7 +35,10 @@ class Entries(val coffees: List<Coffee>, val methods: List<Method>, val grinders
 }
 
 @HiltViewModel
-class EntriesViewModel @Inject constructor(private val dao: EntryDao) : ViewModel() {
+class EntriesViewModel @Inject constructor(
+    private val dao: EntryDao,
+    private val images: ImageStore,
+) : ViewModel() {
 
     /** Null until the database has been read. */
     val entries: StateFlow<Entries?> =
@@ -44,6 +49,13 @@ class EntriesViewModel @Inject constructor(private val dao: EntryDao) : ViewMode
                 grinders = grinders.sortedWith(EntryOrder),
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    init {
+        viewModelScope.launch {
+            val all = entries.filterNotNull().first()
+            images.deleteUnused(EntryKind.entries.flatMap(all::of).mapNotNull { it.image }.toSet())
+        }
+    }
 
     fun save(entry: Entry) {
         viewModelScope.launch {

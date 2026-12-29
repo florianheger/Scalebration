@@ -29,19 +29,18 @@ import app.scalebration.scale.ScaleStatus
 
 /**
  * Shows the scale's state at the bottom of the screen, and the weight if [showWeight] is set.
+ * [isUsed] is false after the user has disconnected the scale in the settings.
  * Asks once for the Bluetooth permission.
  */
 @Composable
-fun ScaleBar(state: ScaleState, showWeight: Boolean, onPermissionGranted: () -> Unit, onTare: () -> Unit) {
-    val permissionRequest = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions(),
-    ) { onPermissionGranted() }
+fun ScaleBar(state: ScaleState, isUsed: Boolean, showWeight: Boolean, onConnect: () -> Unit, onTare: () -> Unit) {
+    val askPermission = rememberScalePermission(onConnect)
     var hasAsked by rememberSaveable { mutableStateOf(false) }
-    val needsPermission = state.status == ScaleStatus.NO_PERMISSION
+    val needsPermission = isUsed && state.status == ScaleStatus.NO_PERMISSION
     LaunchedEffect(needsPermission) {
         if (needsPermission && !hasAsked) {
             hasAsked = true
-            permissionRequest.launch(BookooScale.PERMISSIONS)
+            askPermission()
         }
     }
 
@@ -63,14 +62,13 @@ fun ScaleBar(state: ScaleState, showWeight: Boolean, onPermissionGranted: () -> 
                     modifier = Modifier.weight(1f),
                 )
             } else {
-                Text(stringResource(state.status.message), modifier = Modifier.weight(1f))
+                val message = if (isUsed) state.status.message else R.string.scale_disconnected
+                Text(stringResource(message), modifier = Modifier.weight(1f))
             }
-            if (needsPermission) {
-                FilledTonalButton({ permissionRequest.launch(BookooScale.PERMISSIONS) }) {
-                    Text(stringResource(R.string.scale_allow))
-                }
-            } else {
-                FilledTonalButton(onTare, enabled = state.status == ScaleStatus.CONNECTED) {
+            when {
+                needsPermission -> FilledTonalButton(askPermission) { Text(stringResource(R.string.scale_allow)) }
+                !isUsed -> FilledTonalButton(onConnect) { Text(stringResource(R.string.scale_connect)) }
+                else -> FilledTonalButton(onTare, enabled = state.status == ScaleStatus.CONNECTED) {
                     Text(stringResource(R.string.scale_tare))
                 }
             }
@@ -78,7 +76,14 @@ fun ScaleBar(state: ScaleState, showWeight: Boolean, onPermissionGranted: () -> 
     }
 }
 
-private val ScaleStatus.message: Int
+/** Returns a function that asks for the Bluetooth permission; [onAnswered] is called after the answer. */
+@Composable
+fun rememberScalePermission(onAnswered: () -> Unit): () -> Unit {
+    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { onAnswered() }
+    return { request.launch(BookooScale.PERMISSIONS) }
+}
+
+val ScaleStatus.message: Int
     get() = when (this) {
         ScaleStatus.NO_PERMISSION -> R.string.scale_no_permission
         ScaleStatus.BLUETOOTH_OFF -> R.string.scale_bluetooth_off

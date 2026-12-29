@@ -63,6 +63,7 @@ fun NavGraphBuilder.brewScreens(
                 entries = entries,
                 brews = brews,
                 repeated = brews.find { it.id == entry.brewId },
+                settings = viewModel.settings.collectAsStateWithLifecycle().value,
                 onAddEntry = navController::addEntry,
                 onClose = { navController.closeScreen(PREPARE) },
                 onNext = {

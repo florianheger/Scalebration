@@ -16,6 +16,7 @@ import java.util.Locale
 data class EntryDraft(
     val name: String = "",
     val symbol: Symbol,
+    val image: String? = null,
     val note: String = "",
     val roastery: String = "",
     val roastDate: LocalDate? = null,
@@ -38,6 +39,7 @@ data class EntryDraft(
             roastType = roastType.trim(),
             bagGrams = parseNumber(bagGrams),
             symbol = symbol,
+            image = image,
             note = note.trim(),
         )
         EntryKind.METHOD -> (original as Method? ?: Method(name = "")).copy(
@@ -45,11 +47,13 @@ data class EntryDraft(
             type = type,
             defaultCelsius = parseNumber(celsius),
             symbol = symbol,
+            image = image,
             note = note.trim(),
         )
         EntryKind.GRINDER -> (original as Grinder? ?: Grinder(name = "")).copy(
             name = name.trim(),
             symbol = symbol,
+            image = image,
             note = note.trim(),
         )
     }
@@ -64,7 +68,7 @@ data class EntryDraft(
         )
 
         fun of(entry: Entry): EntryDraft {
-            val draft = EntryDraft(name = entry.name, symbol = entry.symbol, note = entry.note)
+            val draft = EntryDraft(entry.name, entry.symbol, entry.image, entry.note)
             return when (entry) {
                 is Coffee -> draft.copy(
                     roastery = entry.roastery,

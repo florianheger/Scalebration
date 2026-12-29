@@ -95,7 +95,7 @@ private fun EntryRow(entry: Entry, usage: Usage, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SymbolTile(entry.symbol)
+        EntryTile(entry)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             when (entry) {
                 is Coffee -> CoffeeLines(entry, usage)

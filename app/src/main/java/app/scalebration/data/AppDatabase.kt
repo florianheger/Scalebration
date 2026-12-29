@@ -26,8 +26,8 @@ import kotlinx.coroutines.flow.Flow
 /** Every change of the tables needs a new version and a migration; the user's data must survive. */
 @Database(
     entities = [Coffee::class, Method::class, Grinder::class, Brew::class, Curve::class],
-    version = 3,
-    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3)],
+    version = 4,
+    autoMigrations = [AutoMigration(1, 2), AutoMigration(2, 3), AutoMigration(3, 4)],
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {

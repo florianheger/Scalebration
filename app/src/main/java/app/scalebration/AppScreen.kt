@@ -33,6 +33,7 @@ import app.scalebration.entries.emptyText
 import app.scalebration.entries.entryScreens
 import app.scalebration.entries.openArchive
 import app.scalebration.entries.openEntry
+import app.scalebration.settings.SettingsScreen
 
 /** Routes of the screens outside the bottom menu. The lists use the names of [ListTab]. */
 private object Route {
@@ -75,7 +76,14 @@ fun AppScreen(viewModel: BrewViewModel, entriesViewModel: EntriesViewModel, brew
         brewScreens(navController, viewModel, entriesViewModel, brewsViewModel)
         composable(Route.SETTINGS) {
             SubScreen(stringResource(R.string.settings), onBack = { navController.closeScreen(Route.SETTINGS) }) { insets ->
+                val settings by viewModel.settings.collectAsStateWithLifecycle()
+                val scale by viewModel.scale.state.collectAsStateWithLifecycle()
                 SettingsScreen(
+                    settings = settings,
+                    onChange = viewModel::changeSettings,
+                    scale = scale,
+                    onConnectScale = viewModel::connectScale,
+                    onDisconnectScale = viewModel::disconnectScale,
                     onRecordVibration = { navController.open(Route.RECORDING) },
                     modifier = Modifier.padding(insets),
                 )
@@ -150,10 +158,11 @@ private fun KeepScreenOn(viewModel: BrewViewModel) {
 private fun RecordingScreen(viewModel: BrewViewModel, onBack: () -> Unit) {
     val recording by viewModel.recording.collectAsStateWithLifecycle()
     val scale by viewModel.scale.state.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
     SubScreen(
         title = stringResource(R.string.title),
         onBack = onBack,
-        bottomBar = { ScaleBar(scale, showWeight = true, viewModel.scale::start, viewModel.scale::tare) },
+        bottomBar = { ScaleBar(scale, settings.usesScale, showWeight = true, viewModel::connectScale, viewModel.scale::tare) },
     ) { insets ->
         RecorderScreen(
             state = recording,

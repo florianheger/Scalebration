@@ -2,19 +2,27 @@ package app.scalebration.entries
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.scalebration.R
+import app.scalebration.data.Entry
 import app.scalebration.data.EntryKind
 import app.scalebration.data.MethodType
 import app.scalebration.data.Symbol
@@ -25,21 +33,32 @@ private val DateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.y
 
 fun formatDate(date: LocalDate): String = date.format(DateFormat)
 
+/** The image, or the symbol if there is none. */
 @Composable
-fun SymbolTile(symbol: Symbol, size: Dp = 56.dp) {
+fun EntryTile(symbol: Symbol, image: String?, size: Dp = 56.dp) {
     val colors = MaterialTheme.colorScheme
+    val images = LocalImageStore.current
+    val bitmap by produceState<ImageBitmap?>(null, image) { value = image?.let { images.load(it) } }
     Box(
-        Modifier.size(size).background(colors.primaryContainer, RoundedCornerShape(size / 5)),
+        Modifier.size(size).clip(RoundedCornerShape(size / 5)).background(colors.primaryContainer),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            painterResource(symbol.icon),
-            contentDescription = null,
-            tint = colors.onPrimaryContainer,
-            modifier = Modifier.size(size * 0.6f),
-        )
+        val loaded = bitmap
+        if (loaded != null) {
+            Image(loaded, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        } else {
+            Icon(
+                painterResource(symbol.icon),
+                contentDescription = null,
+                tint = colors.onPrimaryContainer,
+                modifier = Modifier.size(size * 0.6f),
+            )
+        }
     }
 }
+
+@Composable
+fun EntryTile(entry: Entry, size: Dp = 56.dp) = EntryTile(entry.symbol, entry.image, size)
 
 @get:DrawableRes
 val Symbol.icon: Int

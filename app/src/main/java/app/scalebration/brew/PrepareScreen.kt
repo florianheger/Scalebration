@@ -28,6 +28,8 @@ import app.scalebration.data.EntryKind
 import app.scalebration.entries.Entries
 import app.scalebration.entries.PickScreen
 import app.scalebration.entries.canBrew
+import app.scalebration.entries.formatNumber
+import app.scalebration.settings.Settings
 
 /** The first step of a brew. Starts with the values of [repeated], or else of the last brew. */
 @Composable
@@ -35,6 +37,7 @@ fun PrepareScreen(
     entries: Entries,
     brews: List<Brew>,
     repeated: Brew?,
+    settings: Settings,
     onAddEntry: (EntryKind) -> Unit,
     onClose: () -> Unit,
     onNext: (Brew) -> Unit,
@@ -63,7 +66,11 @@ fun PrepareScreen(
         ) {
             SetupFields(draft, entries, onChange = { draft = it }, onPick = { picking = it })
             Text(
-                stringResource(R.string.target_hint),
+                if (settings.beepsBeforeTarget) {
+                    stringResource(R.string.target_hint, formatNumber(settings.targetOffsetGrams))
+                } else {
+                    stringResource(R.string.optional_hint)
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

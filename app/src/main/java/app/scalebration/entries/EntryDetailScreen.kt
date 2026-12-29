@@ -93,7 +93,7 @@ fun EntryDetailScreen(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SymbolTile(entry.symbol, 80.dp)
+                EntryTile(entry, 80.dp)
                 Column(Modifier.weight(1f)) { Summary(entry, usage) }
             }
             EntryFacts(entry, usage)

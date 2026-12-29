@@ -15,12 +15,7 @@ New machine: JDK 21, Android SDK with `platforms;android-37.0` and `build-tools;
 
 ## Current state
 
-`requirements.md` is up to date with all decisions, and its design link shows the screens. Steps 2 to 6 of section 10 are done. The code still differs from the requirements:
-
-- The offset of the target alert is fixed (`BrewViewModel.TARGET_OFFSET_GRAMS`), and the sounds can't be switched off.
-- The scale connects to the first device named `BOOKOO…`, without a way to disconnect.
-- Every shot is saved as a vibration CSV, without a switch.
-- Entries have a symbol, but no image yet. There is no backup.
+`requirements.md` is up to date with all decisions, and its design link shows the screens. Steps 2 to 7 of section 10 are done; the backup is missing. The scale still connects to the first device named `BOOKOO…`.
 
 Update this section after each step.
 

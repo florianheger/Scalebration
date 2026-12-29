@@ -85,7 +85,7 @@ private fun PickRow(entry: Entry, isSelected: Boolean, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SymbolTile(entry.symbol)
+        EntryTile(entry)
         Column(Modifier.weight(1f)) {
             Text(entry.name, style = MaterialTheme.typography.titleMedium)
             val details = when (entry) {

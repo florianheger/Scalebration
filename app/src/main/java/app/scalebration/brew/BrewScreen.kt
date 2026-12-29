@@ -62,6 +62,7 @@ fun BrewScreen(
     val shot by viewModel.shot.collectAsStateWithLifecycle()
     val recording by viewModel.recording.collectAsStateWithLifecycle()
     val scale by viewModel.scale.state.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
     val phase = shot.timer.phase
 
     var question by rememberSaveable { mutableStateOf<Question?>(null) }
@@ -123,7 +124,7 @@ fun BrewScreen(
                         }
                     }
                 }
-                ScaleBar(scale, showWeight = false, viewModel.scale::start, viewModel.scale::tare)
+                ScaleBar(scale, settings.usesScale, showWeight = false, viewModel::connectScale, viewModel.scale::tare)
             }
         },
     ) { insets ->
@@ -150,7 +151,7 @@ fun BrewScreen(
                     points = shot.curve,
                     stopMs = if (phase == TimerPhase.STOPPED) shot.timer.elapsedNs(0) / 1_000_000 else null,
                     targetGrams = brew.targetGrams,
-                    alertGrams = brew.targetGrams?.let { it - BrewViewModel.TARGET_OFFSET_GRAMS },
+                    alertGrams = viewModel.alertGrams(brew),
                 )
             }
             if (isWeightMissing) {

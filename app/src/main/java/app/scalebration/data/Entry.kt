@@ -12,6 +12,9 @@ sealed interface Entry {
     val id: Long
     val name: String
     val symbol: Symbol
+
+    /** The name of a file in the image folder; shown instead of the symbol. */
+    val image: String?
     val note: String
     val isArchived: Boolean
 }
@@ -28,6 +31,7 @@ data class Coffee(
     override val symbol: Symbol = Symbol.BEAN,
     override val note: String = "",
     override val isArchived: Boolean = false,
+    override val image: String? = null,
     /** The bag this one was copied from; it may have been deleted since. */
     val previousBagId: Long? = null,
 ) : Entry
@@ -45,6 +49,7 @@ data class Method(
     override val symbol: Symbol = Symbol.ESPRESSO_MACHINE,
     override val note: String = "",
     override val isArchived: Boolean = false,
+    override val image: String? = null,
 ) : Entry
 
 @Entity(tableName = "grinders")
@@ -54,6 +59,7 @@ data class Grinder(
     override val symbol: Symbol = Symbol.HAND_GRINDER,
     override val note: String = "",
     override val isArchived: Boolean = false,
+    override val image: String? = null,
 ) : Entry
 
 val Entry.kind: EntryKind
