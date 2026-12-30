@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,9 +18,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.scalebration.BarIcon
+import app.scalebration.MainButton
 import app.scalebration.R
 import app.scalebration.SubScreen
 import app.scalebration.data.Brew
@@ -57,6 +56,7 @@ fun BrewDetailScreen(
     SubScreen(
         title = stringResource(R.string.brew),
         onBack = onBack,
+        hasLargeTitle = true,
         actions = { BarIcon(R.drawable.ic_edit, R.string.edit, onEdit) },
     ) { insets ->
         Column(
@@ -72,7 +72,7 @@ fun BrewDetailScreen(
             }
             Text(
                 "${brewWeights(brew)} · ${formatDuration(brew.durationMs)}",
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.headlineSmallEmphasized,
             )
             if (curve.isNotEmpty()) BrewChart(curve, brew.durationMs, brew.targetGrams, height = 250.dp)
             Facts(
@@ -85,16 +85,13 @@ fun BrewDetailScreen(
             )
             Text(
                 stringResource(R.string.rating),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleMediumEmphasized,
             )
             Rating(brew.rating)
             if (brew.note.isNotEmpty()) Text(brew.note)
 
             Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onRepeat, Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                    Text(stringResource(R.string.repeat))
-                }
+                MainButton(R.string.repeat, onRepeat)
                 TextButton(
                     onClick = { asksToDelete = true },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),

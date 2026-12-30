@@ -4,15 +4,12 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -28,6 +25,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.scalebration.MainButton
 import app.scalebration.R
 import app.scalebration.SubScreen
 import app.scalebration.data.Symbol
@@ -46,10 +44,7 @@ fun SymbolScreen(initial: Symbol, onBack: () -> Unit, onPick: (Symbol) -> Unit) 
             ) {
                 items(Symbol.entries) { SymbolChoice(it, it == selected, onClick = { selected = it }) }
             }
-            Button(
-                onClick = { onPick(selected) },
-                modifier = Modifier.fillMaxWidth().padding(20.dp).heightIn(min = 56.dp),
-            ) { Text(stringResource(R.string.apply)) }
+            MainButton(R.string.apply, { onPick(selected) }, Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
         }
     }
 }
@@ -60,8 +55,8 @@ private fun SymbolChoice(symbol: Symbol, isSelected: Boolean, onClick: () -> Uni
     Surface(
         selected = isSelected,
         onClick = onClick,
-        shape = RoundedCornerShape(14.dp),
-        color = if (isSelected) colors.primaryContainer else colors.surfaceContainerLowest,
+        shape = MaterialTheme.shapes.large,
+        color = if (isSelected) colors.primaryContainer else colors.surfaceContainer,
         border = BorderStroke(2.dp, if (isSelected) colors.primary else colors.outlineVariant),
         modifier = Modifier.heightIn(min = 112.dp),
     ) {

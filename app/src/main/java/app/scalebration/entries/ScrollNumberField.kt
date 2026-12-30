@@ -117,7 +117,7 @@ private fun EmptyField(onClick: () -> Unit) {
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().height(FieldHeight),
         shape = ScrollFieldDefaults.shape,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
             Text(stringResource(R.string.no_value), style = MaterialTheme.typography.displaySmall)
@@ -152,6 +152,7 @@ private fun Scroller(index: Int, scale: NumberScale, name: String, unit: String,
             .nestedScroll(remember(state, itemHeight) { Momentum(state, itemHeight) })
             .fillMaxWidth()
             .height(FieldHeight),
+        colors = ScrollFieldDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         fieldAccessibilityDescription = { "${scale.text(it)} $unit".trim() },
         field = { option, isSelected, _ -> Number(scale.text(option), isSelected) },
     )

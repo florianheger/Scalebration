@@ -16,10 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -39,12 +36,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import app.scalebration.Group
 import app.scalebration.R
 import app.scalebration.entries.formatNumber
 import app.scalebration.entries.parseNumber
+import app.scalebration.groupRow
 import app.scalebration.message
 import app.scalebration.rememberScalePermission
 import app.scalebration.scale.ScaleState
@@ -76,13 +74,10 @@ fun SettingsScreen(
             SwitchRow(R.string.sound_weight, R.string.sound_weight_hint, settings.beepsWhenWeightPassesTime) { isOn ->
                 onChange { it.copy(beepsWhenWeightPassesTime = isOn) }
             }
-            HorizontalDivider()
             SwitchRow(R.string.sound_target, R.string.sound_target_hint, settings.beepsBeforeTarget) { isOn ->
                 onChange { it.copy(beepsBeforeTarget = isOn) }
             }
-            HorizontalDivider()
             OffsetRow(settings.targetOffsetGrams) { grams -> onChange { it.copy(targetOffsetGrams = grams) } }
-            HorizontalDivider()
             VolumeRow(settings.soundVolumePercent, onPlaySample) { percent ->
                 onChange { it.copy(soundVolumePercent = percent) }
             }
@@ -91,7 +86,6 @@ fun SettingsScreen(
             SwitchRow(R.string.record_shots, R.string.record_shots_hint, settings.recordsShots) { isOn ->
                 onChange { it.copy(recordsShots = isOn) }
             }
-            HorizontalDivider()
             SettingRow(
                 stringResource(R.string.settings_record),
                 modifier = Modifier.clickable(onClick = onRecordVibration),
@@ -104,15 +98,12 @@ fun SettingsScreen(
 @Composable
 fun Section(@StringRes title: Int, content: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Card(
-            Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLowest),
-            content = content,
-        )
+        Text(stringResource(title), style = MaterialTheme.typography.titleMediumEmphasized)
+        Group(content = content)
     }
 }
 
+/** A row of a [Section]; [modifier] is for clicks. */
 @Composable
 fun SettingRow(
     title: String,
@@ -121,7 +112,7 @@ fun SettingRow(
     control: @Composable () -> Unit,
 ) {
     Row(
-        modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.groupRow().then(modifier).heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -202,7 +193,7 @@ private fun OffsetRow(grams: Double, onChange: (Double) -> Unit) {
 @Composable
 private fun VolumeRow(percent: Int, onPlaySample: () -> Unit, onChange: (Int) -> Unit) {
     val title = stringResource(R.string.sound_volume)
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+    Column(Modifier.groupRow().padding(horizontal = 16.dp, vertical = 10.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(title)
             Text(stringResource(R.string.percent, percent))

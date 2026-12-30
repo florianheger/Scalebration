@@ -86,7 +86,7 @@ A value that is not on its scale, such as 92.5 °C or a grind setting that is a 
 
 The phone lies on the machine. Opening the brew screen makes the app listen for the pump. Vibration is ignored everywhere else, so grinding or rinsing before and after cannot start a brew. If rinsing on this screen does start one, "Verwerfen" removes it.
 
-**The screen shows** time, weight, a live diagram, the scale's connection status and a button to tare the scale. The diagram has time on the horizontal axis, weight (g) on the left and flow rate (g/s) on the right. It marks the target weight and the point of the alert.
+**The screen shows** time and weight, large enough to read from a distance, a live diagram, the scale's connection status and a button to tare the scale. Each state has its own colour and shape. The diagram has time on the horizontal axis, weight (g) on the left and flow rate (g/s) on the right. It marks the target weight and the point of the alert.
 
 | State | What happens | Buttons |
 |---|---|---|
@@ -165,6 +165,8 @@ Official documentation: <https://github.com/BooKooCode/OpenSource/blob/main/book
 ## 8. Screens
 
 Design: <https://claude.ai/artifact/9xRmCxsobD1ieaiMRf1Qyy> (private to the project owner). Where the design and this document differ, this document applies.
+
+**Look:** Material 3 Expressive, planned in these [mockups](https://claude.ai/artifact/VqmPyadr4KFNN469E1UzWt) (private to the project owner). Petrol with copper for the weight, light or dark as set on the phone. Only the brew screen, the rating and the main button of a screen are bold; lists, forms and settings stay calm.
 
 **Navigation**
 - Floating bar at the bottom ([Material 3 floating toolbar](https://m3.material.io/components/toolbars/overview)) with an icon each: Bezüge (start screen), Bohnen, Methoden, Mühlen, Einstellungen. Only the selected one shows its name. The screens scroll beneath the bar. The bar stays in place while a pill slides to the newly selected icon.

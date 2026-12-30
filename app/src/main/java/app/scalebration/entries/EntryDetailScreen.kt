@@ -3,7 +3,6 @@ package app.scalebration.entries
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,13 +11,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,9 +25,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.scalebration.BarIcon
+import app.scalebration.MainButton
 import app.scalebration.R
 import app.scalebration.SubScreen
 import app.scalebration.brew.Usage
@@ -48,6 +43,8 @@ import app.scalebration.data.Coffee
 import app.scalebration.data.Entry
 import app.scalebration.data.Grinder
 import app.scalebration.data.Method
+import app.scalebration.groupRow
+import app.scalebration.settings.Section
 
 @Composable
 fun EntryDetailScreen(
@@ -80,6 +77,7 @@ fun EntryDetailScreen(
     SubScreen(
         title = entry.name,
         onBack = onBack,
+        hasLargeTitle = true,
         actions = { BarIcon(R.drawable.ic_edit, R.string.edit, onEdit) },
     ) { insets ->
         Column(
@@ -103,7 +101,7 @@ fun EntryDetailScreen(
 
             Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (entry is Coffee) {
-                    Button(onNewBag, WideButton) { Text(stringResource(R.string.new_bag)) }
+                    MainButton(R.string.new_bag, onNewBag)
                 }
                 OutlinedButton({ onArchive(!entry.isArchived) }, WideButton) {
                     Text(stringResource(if (entry.isArchived) R.string.restore else R.string.to_archive))
@@ -129,7 +127,7 @@ private fun Summary(entry: Entry, usage: Usage) {
     val brewCount = pluralStringResource(R.plurals.brew_count, usage.brewCount, usage.brewCount)
     Text(
         if (remaining != null) stringResource(R.string.remaining, formatGrams(remaining)) else brewCount,
-        style = MaterialTheme.typography.headlineSmall,
+        style = MaterialTheme.typography.headlineSmallEmphasized,
     )
     if (entry is Coffee) {
         Text(stockText(entry, usage), color = muted)
@@ -193,7 +191,7 @@ private fun TargetWeights(targets: List<Pair<Coffee, Double>>) {
     if (targets.isEmpty()) return
     Section(R.string.target_weights) {
         targets.forEach { (coffee, grams) ->
-            Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Row(Modifier.groupRow().padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Text(coffee.name, Modifier.weight(1f))
                 Text(formatGrams(grams))
             }
@@ -212,7 +210,7 @@ private fun LatestBrews(
     brews.take(LATEST_BREWS).forEach { brew ->
         Column(
             Modifier
-                .fillMaxWidth()
+                .groupRow()
                 .clickable { onOpen(brew) }
                 .padding(horizontal = 16.dp, vertical = 10.dp),
         ) {
@@ -225,32 +223,15 @@ private fun LatestBrews(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        HorizontalDivider()
     }
     Text(
         stringResource(R.string.all_brews, brews.size),
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenAll).padding(16.dp),
+        modifier = Modifier.groupRow().clickable(onClick = onOpenAll).padding(16.dp),
     )
 }
 
 private const val LATEST_BREWS = 3
-
-@Composable
-private fun Section(title: Int, content: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            stringResource(title),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-        )
-        OutlinedCard(
-            Modifier.fillMaxWidth(),
-            colors = CardDefaults.outlinedCardColors(MaterialTheme.colorScheme.surfaceContainerLowest),
-            content = content,
-        )
-    }
-}
 
 @Composable
 fun DeleteDialog(title: String, onDelete: () -> Unit, onCancel: () -> Unit) {

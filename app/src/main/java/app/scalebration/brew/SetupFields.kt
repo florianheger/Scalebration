@@ -1,14 +1,14 @@
 package app.scalebration.brew
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,6 +21,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.scalebration.Group
 import app.scalebration.R
 import app.scalebration.data.EntryKind
 import app.scalebration.entries.Entries
@@ -30,6 +31,7 @@ import app.scalebration.entries.NumberScale
 import app.scalebration.entries.ScrollNumberField
 import app.scalebration.entries.TypingToggle
 import app.scalebration.entries.label
+import app.scalebration.groupRow
 
 /** The fields that describe how a brew is made. */
 @Composable
@@ -37,9 +39,11 @@ fun SetupFields(draft: SetupDraft, entries: Entries, onChange: (SetupDraft) -> U
     val coffee = entries.coffee(draft.coffeeId)
     val method = entries.method(draft.methodId)
     var isTyping by rememberSaveable { mutableStateOf(false) }
-    Picker(R.string.coffee, coffee?.name, coffee?.roastery) { onPick(EntryKind.COFFEE) }
-    Picker(R.string.grinder, entries.grinder(draft.grinderId)?.name) { onPick(EntryKind.GRINDER) }
-    Picker(R.string.method, method?.name, method?.let { stringResource(it.type.label) }) { onPick(EntryKind.METHOD) }
+    Group {
+        Picker(R.string.coffee, coffee?.name, coffee?.roastery) { onPick(EntryKind.COFFEE) }
+        Picker(R.string.grinder, entries.grinder(draft.grinderId)?.name) { onPick(EntryKind.GRINDER) }
+        Picker(R.string.method, method?.name, method?.let { stringResource(it.type.label) }) { onPick(EntryKind.METHOD) }
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ValuesTitle(isTyping) { isTyping = it }
@@ -110,10 +114,10 @@ private fun ValuesTitle(isTyping: Boolean, onChange: (Boolean) -> Unit) {
 @Composable
 private fun Picker(label: Int, name: String?, detail: String? = null, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    OutlinedButton(
-        onClick = onClick,
-        shape = RoundedCornerShape(4.dp),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
+    Row(
+        Modifier.groupRow().clickable(onClick = onClick).heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             stringResource(label),

@@ -5,7 +5,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -19,6 +18,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.scalebration.R
 import app.scalebration.brew.formatTime
+import app.scalebration.groupRow
 import app.scalebration.settings.Section
 import app.scalebration.settings.SettingRow
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -50,13 +50,11 @@ fun BackupSection(manager: BackupManager) {
         ) {
             ActionButton(if (state.folderName == null) R.string.pick else R.string.change) { folderPicker.launch(null) }
         }
-        HorizontalDivider()
         SettingRow(
             stringResource(R.string.backup_export),
             detail = state.lastExport?.let { stringResource(R.string.backup_last, formatTime(it)) }
                 ?: stringResource(R.string.backup_export_hint),
         ) { ActionButton(R.string.backup_now, isEnabled = state.folderName != null, manager::exportNow) }
-        HorizontalDivider()
         SettingRow(stringResource(R.string.backup_import), detail = stringResource(R.string.backup_import_hint)) {
             // Some file apps don't know that the file is a ZIP file.
             ActionButton(R.string.pick) { filePicker.launch(arrayOf("*/*")) }
@@ -70,7 +68,7 @@ private fun Message(text: Int, isError: Boolean) {
     Text(
         stringResource(text),
         color = if (isError) colors.error else colors.primary,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier = Modifier.groupRow().padding(horizontal = 16.dp, vertical = 12.dp),
     )
 }
 

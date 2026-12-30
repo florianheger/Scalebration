@@ -14,10 +14,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,6 +31,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import app.scalebration.GroupGap
 import app.scalebration.R
 import app.scalebration.brew.Usage
 import app.scalebration.brew.formatGrams
@@ -42,6 +42,9 @@ import app.scalebration.data.Coffee
 import app.scalebration.data.Entry
 import app.scalebration.data.Grinder
 import app.scalebration.data.Method
+import app.scalebration.groupPadding
+import app.scalebration.groupRow
+import app.scalebration.groupShape
 
 /** The entries, or [emptyText]. Below them a link to the archive, unless [archivedCount] is 0. */
 @Composable
@@ -55,7 +58,11 @@ fun EntryList(
     archivedCount: Int = 0,
     onOpenArchive: () -> Unit = {},
 ) {
-    LazyColumn(modifier.fillMaxSize(), contentPadding = contentPadding) {
+    LazyColumn(
+        modifier.fillMaxSize(),
+        contentPadding = groupPadding(contentPadding),
+        verticalArrangement = Arrangement.spacedBy(GroupGap),
+    ) {
         if (entries.isEmpty()) {
             item {
                 Text(
@@ -66,18 +73,22 @@ fun EntryList(
                 )
             }
         }
-        items(entries, key = { it.id }) { entry ->
-            EntryRow(entry, usage(entry), onClick = { onOpen(entry) })
-            HorizontalDivider()
+        itemsIndexed(entries, key = { _, entry -> entry.id }) { index, entry ->
+            EntryRow(
+                entry,
+                usage(entry),
+                Modifier.groupRow(groupShape(index, entries.size)).clickable { onOpen(entry) },
+            )
         }
         if (archivedCount > 0) {
             item {
                 Row(
                     Modifier
-                        .fillMaxWidth()
+                        .padding(top = 12.dp)
+                        .groupRow(groupShape(0, 1))
                         .clickable(onClick = onOpenArchive)
                         .heightIn(min = 56.dp)
-                        .padding(horizontal = 20.dp),
+                        .padding(horizontal = 18.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -91,9 +102,9 @@ fun EntryList(
 }
 
 @Composable
-private fun EntryRow(entry: Entry, usage: Usage, onClick: () -> Unit) {
+private fun EntryRow(entry: Entry, usage: Usage, modifier: Modifier) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 13.dp),
+        modifier.padding(horizontal = 18.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -151,8 +162,11 @@ private fun CoffeeLines(coffee: Coffee, usage: Usage) {
         Text(roast.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = muted)
     }
     Row {
-        Text(stockText(coffee, usage), Modifier.weight(1f))
-        Text(pluralStringResource(R.plurals.brew_count, usage.brewCount, usage.brewCount))
+        Text(stockText(coffee, usage), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Text(
+            pluralStringResource(R.plurals.brew_count, usage.brewCount, usage.brewCount),
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
     StockBar(coffee, usage)
 }

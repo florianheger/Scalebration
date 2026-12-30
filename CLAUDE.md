@@ -19,6 +19,10 @@ All steps of section 10 in `requirements.md` are done; its last paragraph lists 
 
 Packages: `brew` (steps of a brew, history, statistics), `entries` (coffees, methods, grinders), `data` (database), `backup`, `settings`, `scale`, `timer`, `detection` and `recording`. The rules worth testing are in plain Kotlin classes without Android: `PumpDetector`, `EspressoTimer`, `ShotAlerts`, `ShotWeight`, `Prefill`, `Usage`, `BackupFormat`.
 
+## Look
+
+Material 3 Expressive, in light and dark. Colours and text styles are in `Theme.kt`; use its roles instead of fixed colours. `MainButton` is for the one main action of a screen, `Group` and `groupRow` for rows that belong together, `ShotPanel` for the states of a shot. Everything else stays calm. Animations use `MaterialTheme.motionScheme`.
+
 ## Database
 
 Room, `data/AppDatabase.kt`. The user has real data on the phone, so every change of the tables needs a new version and a migration; never use a destructive fallback. `app/schemas` holds one file per version and belongs in git.
