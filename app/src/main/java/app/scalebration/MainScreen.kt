@@ -6,21 +6,25 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.scalebration.data.EntryKind
 
@@ -61,31 +65,44 @@ enum class MainTab(
 @Composable
 fun MainScreen(tab: MainTab, onAdd: () -> Unit, content: @Composable (PaddingValues) -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val scrolling = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
+        modifier = Modifier.nestedScroll(scrolling.nestedScrollConnection),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(tab.title), maxLines = 1) },
+                title = {
+                    Text(
+                        stringResource(tab.title),
+                        style = MaterialTheme.typography.headlineMediumEmphasized,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 actions = { tab.addLabel?.let { AddButton(it, onAdd) } },
+                expandedHeight = 80.dp,
+                colors = TopAppBarDefaults.topAppBarColors(scrolledContainerColor = colors.surfaceContainerHigh),
+                scrollBehavior = scrolling,
             )
         },
-        containerColor = if (tab == MainTab.SETTINGS) colors.background else colors.surfaceContainerLowest,
     ) { insets ->
         Box(Modifier.padding(top = insets.calculateTopPadding()).fillMaxSize()) {
             content(PaddingValues(bottom = insets.calculateBottomPadding() + FloatingMenuSpace))
-            HorizontalDivider()
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AddButton(@StringRes label: Int, onClick: () -> Unit) {
+    val height = ButtonDefaults.MediumContainerHeight
     Button(
         onClick = onClick,
-        modifier = Modifier.padding(end = 12.dp),
-        contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+        shapes = ButtonDefaults.shapesFor(height),
+        modifier = Modifier.padding(end = 12.dp).heightIn(min = height),
+        contentPadding = ButtonDefaults.contentPaddingFor(height, hasStartIcon = true),
     ) {
         Icon(painterResource(R.drawable.ic_add), contentDescription = null)
         Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-        Text(stringResource(label))
+        Text(stringResource(label), style = MaterialTheme.typography.titleMediumEmphasized)
     }
 }

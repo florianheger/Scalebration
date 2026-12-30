@@ -4,14 +4,10 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.scalebration.BottomButton
 import app.scalebration.R
 import app.scalebration.SubScreen
 import app.scalebration.data.Brew
@@ -63,15 +60,7 @@ fun PrepareScreen(
         bottomBar = {
             // Always visible, because the scroll fields leave little room to scroll the page itself.
             val brew = draft.toBrew()?.takeIf { entries.method(it.methodId)?.canBrew == true }
-            Button(
-                onClick = { brew?.let(onNext) },
-                enabled = brew != null,
-                modifier = Modifier
-                    .navigationBarsPadding()
-                    .padding(horizontal = 20.dp, vertical = 12.dp)
-                    .fillMaxWidth()
-                    .heightIn(min = 64.dp),
-            ) { Text(stringResource(R.string.to_brewing), style = MaterialTheme.typography.titleLarge) }
+            BottomButton(R.string.to_brewing, isEnabled = brew != null) { brew?.let(onNext) }
         },
     ) { insets ->
         Column(

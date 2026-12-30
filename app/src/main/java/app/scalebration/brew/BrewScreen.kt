@@ -3,22 +3,15 @@ package app.scalebration.brew
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -30,16 +23,11 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.scalebration.MainButton
 import app.scalebration.R
 import app.scalebration.ScaleBar
 import app.scalebration.SubScreen
@@ -105,19 +93,14 @@ fun BrewScreen(
                     Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    when {
-                        phase == TimerPhase.LISTENING -> BigButton(R.string.timer_start, viewModel::start)
-                        phase == TimerPhase.RUNNING -> BigButton(R.string.timer_stop, viewModel::stop)
-                        !shot.isFinished -> FilledTonalButton(
-                            viewModel::takeWeight,
-                            Modifier.fillMaxWidth().heightIn(min = 72.dp),
-                        ) { ButtonText(R.string.take_weight) }
-                        else -> BigButton(
-                            R.string.next,
-                            onClick = { shot.savedId?.let(onNext) },
-                            isEnabled = shot.savedId != null && isTypedWeightValid,
-                        )
-                    }
+                    ShotButton(
+                        stage = ShotStage.of(shot),
+                        canContinue = shot.savedId != null && isTypedWeightValid,
+                        onStart = viewModel::start,
+                        onStop = viewModel::stop,
+                        onTakeWeight = viewModel::takeWeight,
+                        onNext = { shot.savedId?.let(onNext) },
+                    )
                     if (shot.timer.canResume) {
                         OutlinedButton(viewModel::resume, Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                             Text(stringResource(R.string.timer_resume), style = MaterialTheme.typography.titleMedium)
@@ -135,23 +118,19 @@ fun BrewScreen(
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(Modifier.fillMaxWidth()) {
-                BigValue(R.string.time, elapsedSeconds(shot), "s", MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
-                BigValue(
-                    R.string.weight,
-                    if (shot.isFinished) shot.finalGrams else scale.weightGrams,
-                    "g",
-                    MaterialTheme.colorScheme.tertiary,
-                    Modifier.weight(1f),
-                )
-            }
-            Status(shot, brew)
+            ShotPanel(
+                shot,
+                brew.doseGrams,
+                seconds = elapsedSeconds(shot),
+                grams = if (shot.isFinished) shot.finalGrams else scale.weightGrams,
+            )
             if (!isWeightMissing) {
                 BrewChart(
                     points = shot.curve,
                     stopMs = if (phase == TimerPhase.STOPPED) shot.timer.elapsedNs(0) / 1_000_000 else null,
                     targetGrams = brew.targetGrams,
                     alertGrams = viewModel.alertGrams(brew),
+                    height = 200.dp,
                 )
             }
             if (isWeightMissing) {
@@ -182,59 +161,49 @@ private fun elapsedSeconds(shot: ShotState): Double {
     return shot.timer.elapsedNs(nowNs) / 1e9
 }
 
+/** One button for all stages, so that it changes its shape and colour instead of being replaced. */
 @Composable
-private fun BigValue(@StringRes label: Int, value: Double?, unit: String, color: Color, modifier: Modifier) {
-    Column(modifier) {
-        Text(stringResource(label), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(
-            buildAnnotatedString {
-                append(if (value != null) formatTenths(value) else stringResource(R.string.no_value))
-                if (value != null) withStyle(SpanStyle(fontSize = 22.sp)) { append(" $unit") }
-            },
-            style = MaterialTheme.typography.displayLarge.copy(fontFeatureSettings = "tnum"),
-            fontSize = 54.sp,
-            color = color,
-            maxLines = 1,
-        )
-    }
-}
-
-@Composable
-private fun Status(shot: ShotState, brew: Brew) {
+private fun ShotButton(
+    stage: ShotStage,
+    canContinue: Boolean,
+    onStart: () -> Unit,
+    onStop: () -> Unit,
+    onTakeWeight: () -> Unit,
+    onNext: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
-    val timer = shot.timer
-    val (title, hint, color) = when {
-        timer.phase == TimerPhase.LISTENING -> Triple(R.string.shot_waiting, R.string.shot_waiting_hint, colors.outline)
-        timer.phase == TimerPhase.RUNNING -> Triple(
-            R.string.shot_running,
-            if (timer.stopsAutomatically) R.string.shot_running_hint else R.string.shot_running_manual_hint,
-            colors.tertiary,
-        )
-        !shot.isFinished -> Triple(R.string.shot_settling, R.string.shot_settling_hint, colors.tertiary)
-        else -> Triple(
-            R.string.shot_finished,
-            if (timer.canResume) R.string.shot_resume_hint else R.string.shot_saved_hint,
-            colors.primary,
-        )
-    }
-    Column {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(12.dp).background(color, CircleShape))
-            val ratio = shot.finalGrams?.takeIf { shot.isFinished }?.let { " · ${formatRatio(it / brew.doseGrams)}" }
-            Text(stringResource(title) + ratio.orEmpty(), style = MaterialTheme.typography.titleMedium)
-        }
-        Text(stringResource(hint), minLines = 2, color = colors.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun BigButton(@StringRes label: Int, onClick: () -> Unit, isEnabled: Boolean = true) {
-    Button(onClick, Modifier.fillMaxWidth().heightIn(min = 72.dp), isEnabled) { ButtonText(label) }
-}
-
-@Composable
-private fun ButtonText(@StringRes label: Int) {
-    Text(stringResource(label), style = MaterialTheme.typography.headlineSmall)
+    MainButton(
+        label = when (stage) {
+            ShotStage.WAITING -> R.string.timer_start
+            ShotStage.RUNNING -> R.string.timer_stop
+            ShotStage.SETTLING -> R.string.take_weight
+            ShotStage.FINISHED -> R.string.next
+        },
+        onClick = when (stage) {
+            ShotStage.WAITING -> onStart
+            ShotStage.RUNNING -> onStop
+            ShotStage.SETTLING -> onTakeWeight
+            ShotStage.FINISHED -> onNext
+        },
+        isEnabled = stage != ShotStage.FINISHED || canContinue,
+        height = if (stage == ShotStage.WAITING || stage == ShotStage.RUNNING) 88.dp else 64.dp,
+        corner = when (stage) {
+            ShotStage.WAITING -> 44.dp
+            ShotStage.RUNNING -> 28.dp
+            else -> 32.dp
+        },
+        color = when (stage) {
+            ShotStage.RUNNING -> colors.tertiary
+            // Less prominent, because the app usually does this by itself.
+            ShotStage.SETTLING -> colors.primaryContainer
+            else -> colors.primary
+        },
+        icon = when (stage) {
+            ShotStage.WAITING -> R.drawable.ic_play
+            ShotStage.RUNNING -> R.drawable.ic_stop
+            else -> null
+        },
+    )
 }
 
 private enum class Question(@param:StringRes val title: Int, @param:StringRes val text: Int, @param:StringRes val yes: Int) {
