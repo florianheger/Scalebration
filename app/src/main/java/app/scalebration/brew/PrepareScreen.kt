@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -54,7 +55,25 @@ fun PrepareScreen(
         return
     }
 
-    SubScreen(stringResource(R.string.prepare), onClose, icon = R.drawable.ic_close, iconLabel = R.string.close) { insets ->
+    SubScreen(
+        title = stringResource(R.string.prepare),
+        onBack = onClose,
+        icon = R.drawable.ic_close,
+        iconLabel = R.string.close,
+        bottomBar = {
+            // Always visible, because the scroll fields leave little room to scroll the page itself.
+            val brew = draft.toBrew()?.takeIf { entries.method(it.methodId)?.canBrew == true }
+            Button(
+                onClick = { brew?.let(onNext) },
+                enabled = brew != null,
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp, vertical = 12.dp)
+                    .fillMaxWidth()
+                    .heightIn(min = 64.dp),
+            ) { Text(stringResource(R.string.to_brewing), style = MaterialTheme.typography.titleLarge) }
+        },
+    ) { insets ->
         Column(
             Modifier
                 .padding(insets)
@@ -74,12 +93,6 @@ fun PrepareScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            val brew = draft.toBrew()?.takeIf { entries.method(it.methodId)?.canBrew == true }
-            Button(
-                onClick = { brew?.let(onNext) },
-                enabled = brew != null,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 64.dp),
-            ) { Text(stringResource(R.string.to_brewing), style = MaterialTheme.typography.titleLarge) }
         }
     }
 }

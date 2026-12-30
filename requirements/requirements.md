@@ -59,6 +59,17 @@ A new brew has three steps: preparation, brewing and rating.
 
 The user selects coffee, dose, grinder, grind setting, brewing method, temperature and target weight. Methods whose type cannot be brewed yet are shown as "noch nicht verfügbar" and cannot be selected.
 
+**Numbers** are set with [Material 3 scroll fields](https://m3.material.io/components/scroll-fields/overview). A button switches them to typing.
+
+| Value | Range | Step |
+|---|---|---|
+| Dose (g) | 5–40 | 0.1 |
+| Grind setting | 0–100 | 0.1 |
+| Temperature (°C) | 50–100 | 1 |
+| Target weight (g) | 5–150 | 1 |
+
+A value that is not on its scale, such as 92.5 °C or a grind setting that is a word, is shown as text and never rounded.
+
 **Prefilling**
 - A new brew starts with the values of the most recent brew.
 - When the brewing method or coffee is changed, the values of the last brew with the selected combination are inserted.

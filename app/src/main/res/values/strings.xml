@@ -124,6 +124,9 @@
     <string name="dose">Kaffeemenge</string>
     <string name="dose_error">Gramm, z. B. 18</string>
     <string name="grind_setting">Mahlgrad</string>
+    <string name="values">Werte</string>
+    <string name="type_values">Zahlen eintippen</string>
+    <string name="clear_value">%1$s entfernen</string>
     <string name="temperature">Temperatur</string>
     <string name="target_weight">Zielgewicht</string>
     <string name="target_error">Gramm, z. B. 36</string>

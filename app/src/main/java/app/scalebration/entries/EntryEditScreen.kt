@@ -156,8 +156,22 @@ private fun MethodFields(draft: EntryDraft, onChange: (EntryDraft) -> Unit) {
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    NumberField(R.string.default_temperature, "°C", draft.celsius, draft.isCelsiusValid, R.string.celsius_error) {
-        onChange(draft.copy(celsius = it))
+    var isTyping by rememberSaveable { mutableStateOf(false) }
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        ScrollNumberField(
+            R.string.default_temperature,
+            "°C",
+            draft.celsius,
+            NumberScale.Celsius,
+            isTyping,
+            onChange = { onChange(draft.copy(celsius = it)) },
+            modifier = Modifier.weight(1f),
+        ) {
+            NumberField(R.string.default_temperature, "°C", draft.celsius, draft.isCelsiusValid, R.string.celsius_error) {
+                onChange(draft.copy(celsius = it))
+            }
+        }
+        TypingToggle(isTyping) { isTyping = it }
     }
 }
 
