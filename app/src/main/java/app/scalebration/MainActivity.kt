@@ -27,8 +27,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Dark icons in the system bars, because the app is always light.
-        val barStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        // The icons in the system bars are dark on light and light on dark.
+        val barStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
         // Lists scroll behind Android's three buttons; without them, this changes nothing.
         window.isNavigationBarContrastEnforced = true

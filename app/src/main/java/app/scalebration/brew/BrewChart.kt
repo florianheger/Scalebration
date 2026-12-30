@@ -23,12 +23,11 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.scalebration.FlowColor
 import app.scalebration.R
 import app.scalebration.data.CurvePoint
 import app.scalebration.entries.formatNumber
 import kotlin.math.ceil
-
-private val FlowColor = Color(0xFF2563C9)
 
 /** The ends of the axes. One gram on the left is as high as a tenth of a gram per second on the right. */
 data class ChartRange(val seconds: Int, val grams: Int) {
@@ -54,6 +53,7 @@ fun BrewChart(
     height: Dp = 280.dp,
 ) {
     val colors = MaterialTheme.colorScheme
+    val flowColor = FlowColor
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelMedium
     val description = stringResource(R.string.chart_description)
@@ -75,7 +75,7 @@ fun BrewChart(
             label(measurer, text, style.copy(color = color), x, y, align)
 
         text(weightTitle, 0f, 8.dp.toPx(), colors.tertiary, 0f)
-        text(flowTitle, size.width, 8.dp.toPx(), FlowColor, 1f)
+        text(flowTitle, size.width, 8.dp.toPx(), flowColor, 1f)
         text(timeTitle, (left + right) / 2, size.height - 8.dp.toPx(), colors.onSurfaceVariant, 0.5f)
 
         // At most six lines, also for heavy or long brews.
@@ -84,7 +84,7 @@ fun BrewChart(
             val lineY = y(grams.toDouble())
             drawLine(colors.outlineVariant, Offset(left, lineY), Offset(right, lineY))
             text("$grams", left - 6.dp.toPx(), lineY, colors.tertiary, 1f)
-            text("${grams / 10}", right + 6.dp.toPx(), lineY, FlowColor, 0f)
+            text("${grams / 10}", right + 6.dp.toPx(), lineY, flowColor, 0f)
         }
         val secondStep = ((range.seconds + 59) / 60) * 10
         for (second in 0..range.seconds step secondStep) {
@@ -101,7 +101,7 @@ fun BrewChart(
         }
 
         val shown = points.filter { it.timeMs >= 0 }
-        curve(shown.map { Offset(x(it.timeMs), y(it.flow.coerceAtLeast(0.0) * 10)) }, FlowColor, 2.dp, dash = 6.dp)
+        curve(shown.map { Offset(x(it.timeMs), y(it.flow.coerceAtLeast(0.0) * 10)) }, flowColor, 2.dp, dash = 6.dp)
         val weights = shown.map { Offset(x(it.timeMs), y(it.grams.coerceAtLeast(0.0))) }
         curve(weights, colors.tertiary, 3.dp, dash = null)
         weights.lastOrNull()?.let { drawCircle(colors.tertiary, 4.5.dp.toPx(), it) }

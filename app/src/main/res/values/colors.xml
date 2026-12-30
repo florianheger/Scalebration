@@ -1,4 +1,6 @@
 <resources>
     <!-- Copper, as in Theme.kt -->
     <color name="ic_launcher_background">#B4470A</color>
+    <!-- The background in Theme.kt; the dark one is in values-night. -->
+    <color name="window_background">#F3F6F5</color>
 </resources>

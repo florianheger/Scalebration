@@ -1,9 +1,7 @@
 package app.scalebration
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -38,10 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlin.math.ceil
 import kotlin.math.floor
-
-private const val SLIDE_MS = 350
 
 val FloatingMenuMargin = 16.dp
 
@@ -56,7 +51,7 @@ val FloatingMenuSpace = 64.dp + FloatingMenuMargin * 2
 @Composable
 fun FloatingMenu(selected: MainTab, onSelect: (MainTab) -> Unit, modifier: Modifier = Modifier) {
     val pillColor = MaterialTheme.colorScheme.surfaceContainer
-    val position by animateFloatAsState(selected.ordinal.toFloat(), slide(), label = "pill")
+    val position by animateFloatAsState(selected.ordinal.toFloat(), MaterialTheme.motionScheme.defaultSpatialSpec(), label = "pill")
     val bounds = remember { mutableStateMapOf<Int, Rect>() }
 
     HorizontalFloatingToolbar(
@@ -68,9 +63,11 @@ fun FloatingMenu(selected: MainTab, onSelect: (MainTab) -> Unit, modifier: Modif
         Row(
             Modifier.selectableGroup().drawBehind {
                 // Between two items, the pill is between their places and sizes.
-                val from = bounds[floor(position).toInt()] ?: return@drawBehind
-                val to = bounds[ceil(position).toInt()] ?: return@drawBehind
-                val pill = lerp(from, to, position - floor(position))
+                // The spring may carry it a little past the first or last one.
+                val left = floor(position).toInt().coerceIn(0, MainTab.entries.size - 2)
+                val from = bounds[left] ?: return@drawBehind
+                val to = bounds[left + 1] ?: return@drawBehind
+                val pill = lerp(from, to, position - left)
                 drawRoundRect(pillColor, pill.topLeft, pill.size, CornerRadius(pill.height / 2))
             },
         ) {
@@ -92,6 +89,8 @@ fun FloatingMenu(selected: MainTab, onSelect: (MainTab) -> Unit, modifier: Modif
 @Composable
 private fun MenuItem(tab: MainTab, isSelected: Boolean, onClick: () -> Unit, modifier: Modifier) {
     val label = stringResource(tab.menuLabel)
+    // The same springs as for the pill, so that the names move with it.
+    val motion = MaterialTheme.motionScheme
     Row(
         modifier
             .clip(CircleShape)
@@ -104,8 +103,8 @@ private fun MenuItem(tab: MainTab, isSelected: Boolean, onClick: () -> Unit, mod
         Icon(painterResource(tab.icon), contentDescription = if (isSelected) null else label)
         AnimatedVisibility(
             isSelected,
-            enter = expandHorizontally(slide(), expandFrom = Alignment.Start) + fadeIn(slide()),
-            exit = shrinkHorizontally(slide(), shrinkTowards = Alignment.Start) + fadeOut(tween(SLIDE_MS / 3)),
+            enter = expandHorizontally(motion.defaultSpatialSpec(), Alignment.Start) + fadeIn(motion.defaultEffectsSpec()),
+            exit = shrinkHorizontally(motion.defaultSpatialSpec(), Alignment.Start) + fadeOut(motion.fastEffectsSpec()),
         ) {
             Text(
                 label,
@@ -119,6 +118,3 @@ private fun MenuItem(tab: MainTab, isSelected: Boolean, onClick: () -> Unit, mod
         }
     }
 }
-
-/** The same for the pill and the names, so that they move together. */
-private fun <T> slide() = tween<T>(SLIDE_MS, easing = FastOutSlowInEasing)
