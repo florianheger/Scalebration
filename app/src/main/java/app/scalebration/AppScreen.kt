@@ -136,6 +136,7 @@ private fun SettingsTab(viewModel: BrewViewModel, navController: NavHostControll
         scale = scale,
         onConnectScale = viewModel::connectScale,
         onDisconnectScale = viewModel::disconnectScale,
+        onPlaySample = viewModel::playSample,
         onRecordVibration = { navController.open(Route.RECORDING) },
         backup = { BackupSection(hiltViewModel<BackupViewModel>().manager) },
         contentPadding = contentPadding,

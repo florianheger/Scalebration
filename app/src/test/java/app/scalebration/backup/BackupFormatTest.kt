@@ -36,7 +36,7 @@ class BackupFormatTest {
             Brew(id = 2, coffeeId = 2, methodId = 1, doseGrams = 17.5),
         ),
         curves = listOf(Curve(1, listOf(CurvePoint(400, 0.0, 0.0), CurvePoint(500, 1.25, 2.5)))),
-        settings = Settings(usesScale = false, targetOffsetGrams = 3.5, recordsShots = false),
+        settings = Settings(usesScale = false, targetOffsetGrams = 3.5, soundVolumePercent = 60, recordsShots = false),
     )
 
     private fun zip(vararg files: Pair<String, String>): ByteArray = ByteArrayOutputStream().also { out ->

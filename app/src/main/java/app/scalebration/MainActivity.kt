@@ -1,7 +1,6 @@
 package app.scalebration
 
 import android.graphics.Color
-import android.media.AudioManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -33,7 +32,6 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
         // Lists scroll behind Android's three buttons; without them, this changes nothing.
         window.isNavigationBarContrastEnforced = true
-        volumeControlStream = AudioManager.STREAM_MUSIC // Volume keys set the alert volume.
         setContent {
             ScalebrationTheme {
                 CompositionLocalProvider(LocalImageStore provides images) {

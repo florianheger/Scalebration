@@ -23,6 +23,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +37,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -46,6 +49,7 @@ import app.scalebration.message
 import app.scalebration.rememberScalePermission
 import app.scalebration.scale.ScaleState
 import app.scalebration.scale.ScaleStatus
+import kotlin.math.roundToInt
 
 @Composable
 fun SettingsScreen(
@@ -54,6 +58,7 @@ fun SettingsScreen(
     scale: ScaleState,
     onConnectScale: () -> Unit,
     onDisconnectScale: () -> Unit,
+    onPlaySample: () -> Unit,
     onRecordVibration: () -> Unit,
     backup: @Composable () -> Unit,
     contentPadding: PaddingValues,
@@ -77,6 +82,10 @@ fun SettingsScreen(
             }
             HorizontalDivider()
             OffsetRow(settings.targetOffsetGrams) { grams -> onChange { it.copy(targetOffsetGrams = grams) } }
+            HorizontalDivider()
+            VolumeRow(settings.soundVolumePercent, onPlaySample) { percent ->
+                onChange { it.copy(soundVolumePercent = percent) }
+            }
         }
         Section(R.string.settings_vibration) {
             SwitchRow(R.string.record_shots, R.string.record_shots_hint, settings.recordsShots) { isOn ->
@@ -185,6 +194,31 @@ private fun OffsetRow(grams: Double, onChange: (Double) -> Unit) {
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             modifier = Modifier.width(104.dp),
+        )
+    }
+}
+
+/** Plays a sample when the slider is let go. */
+@Composable
+private fun VolumeRow(percent: Int, onPlaySample: () -> Unit, onChange: (Int) -> Unit) {
+    val title = stringResource(R.string.sound_volume)
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(title)
+            Text(stringResource(R.string.percent, percent))
+        }
+        Text(
+            stringResource(R.string.sound_volume_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Slider(
+            value = percent.toFloat(),
+            onValueChange = { onChange((it / 10).roundToInt() * 10) },
+            onValueChangeFinished = onPlaySample,
+            valueRange = 10f..100f,
+            steps = 8, // Every 10 %
+            modifier = Modifier.semantics { contentDescription = title },
         )
     }
 }

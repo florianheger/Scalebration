@@ -72,6 +72,9 @@
     <string name="sound_target_hint">Drei kurze Töne</string>
     <string name="target_offset">Vorlauf</string>
     <string name="target_offset_hint">Abstand zum Zielgewicht</string>
+    <string name="sound_volume">Lautstärke</string>
+    <string name="sound_volume_hint">Unabhängig von der Lautstärke des Handys</string>
+    <string name="percent">%1$d %%</string>
     <string name="record_shots">Jeden Bezug aufzeichnen</string>
     <string name="record_shots_hint">Speichert die Vibration als CSV-Datei</string>
     <string name="pick_image">Bild aus Dateien</string>

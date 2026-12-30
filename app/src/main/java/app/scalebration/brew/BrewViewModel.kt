@@ -78,7 +78,7 @@ class BrewViewModel @Inject constructor(
 
     val settings: StateFlow<Settings> = settingsStore.settings
 
-    private val sounds = AlertSounds()
+    private val sounds = AlertSounds(application)
     private var alerts = ShotAlerts(alertGrams = null)
     private var weight = ShotWeight()
     private var isVisible = false
@@ -101,6 +101,9 @@ class BrewViewModel @Inject constructor(
     }
 
     fun changeSettings(change: (Settings) -> Settings) = settingsStore.update(change)
+
+    /** Lets the user hear the volume that was just set. */
+    fun playSample() = play(ShotAlert.WEIGHT_PASSED_TIME)
 
     fun connectScale() {
         settingsStore.update { it.copy(usesScale = true) }
@@ -235,7 +238,7 @@ class BrewViewModel @Inject constructor(
             val now = SystemClock.elapsedRealtimeNanos()
             val point = CurvePoint((now - timer.startNs) / NS_PER_MS, grams, state.flowGramsPerSecond ?: 0.0)
             if (weight.add(point)) {
-                alerts.onWeight(timer.elapsedNs(now) / 1e9, grams, isRunning).filter(::isWanted).forEach(sounds::play)
+                alerts.onWeight(timer.elapsedNs(now) / 1e9, grams, isRunning).filter(::isWanted).forEach(::play)
             }
             _shot.update { it.copy(curve = weight.curve) }
         }
@@ -243,6 +246,8 @@ class BrewViewModel @Inject constructor(
         val isDone = weight.finalGrams != null || grams == null || weight.curve.isEmpty()
         if (!isRunning && isDone) finishShot()
     }
+
+    private fun play(alert: ShotAlert) = sounds.play(alert, settings.value.soundVolumePercent)
 
     private fun isWanted(alert: ShotAlert) = when (alert) {
         ShotAlert.WEIGHT_PASSED_TIME -> settings.value.beepsWhenWeightPassesTime

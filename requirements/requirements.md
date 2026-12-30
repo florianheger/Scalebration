@@ -98,6 +98,8 @@ The phone lies on the machine. Opening the brew screen makes the app listen for 
 - The weight (g) overtakes the time (s) while the timer runs.
 - The target weight is close (see section 2).
 
+The sounds are played as alarms and only on the phone's own speaker, never on a connected Bluetooth speaker. Their volume is a setting of the app (default 80%) and does not depend on the phone's volume.
+
 **Vibration detection**
 - Uses only the vibration at the pump's frequency (50 Hz). The threshold is the same for all machines for now; calibration per machine comes later.
 - Uses `SensorEvent.timestamp`, which is also the clock for the backdated times.
@@ -176,7 +178,7 @@ Design: <https://claude.ai/artifact/9xRmCxsobD1ieaiMRf1Qyy> (private to the proj
 
 **Settings**
 - Scale: status, connect and disconnect
-- Sounds: weight overtakes time on/off, target weight on/off, offset before the target weight
+- Sounds: weight overtakes time on/off, target weight on/off, offset before the target weight, volume
 - Vibration: save a recording of every brew on/off (default on), record without a brew
 - Backup: folder, export, import
 
